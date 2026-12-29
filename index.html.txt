@@ -1372,7 +1372,7 @@
     // ===== 배경음악: AAAMYYY - Savior (feat. MONJOE) =====
     // 브라우저가 첫 클릭 전에는 소리를 막아서, 화면을 처음 누르는 순간 저절로 시작돼요
     {
-      const VIDEO = "VJJWsBWv8rs";
+      const VIDEO = "eodcwjrTuVQ";
       let player = null, wantPlay = true;   // 에러창이 뜰 때 같이 시작해봐요 (브라우저가 막으면 첫 클릭 때 시작)
       window.onYouTubeIframeAPIReady = () => {
         player = new YT.Player("bgm", {
