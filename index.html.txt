@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Perihelion.our_orbit</title>
   <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="icon" type="image/png" sizes="180x180" href="apple-touch-icon.png">
+  <link rel="shortcut icon" href="favicon.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
 
   <style>
@@ -45,6 +47,8 @@
     }
 
     /* ===== 결정과 철선을 겹쳐 두는 틀 ===== */
+    html, body { -webkit-tap-highlight-color: transparent; }
+    @media (pointer: coarse) { .piece { cursor: pointer; } }
     .piece {
       position: relative;
       width: min(82vh, 92vw);
@@ -1135,6 +1139,15 @@
     addEventListener("click", e => {
       if (!term.classList.contains("open") && !e.target.closest(".msg") && overIce(e.clientX, e.clientY)) openTerm();
     });
+    // 폰(터치): 일부 폰 브라우저는 빈 화면을 탭하면 click을 안 보내서, 손가락을 뗄 때 직접 확인해요
+    let tapStart = null;
+    addEventListener("pointerdown", e => { if (e.pointerType !== "mouse") tapStart = { x: e.clientX, y: e.clientY, t: Date.now() }; }, { passive: true });
+    addEventListener("pointerup", e => {
+      if (e.pointerType === "mouse" || !tapStart) return;
+      const moved = Math.hypot(e.clientX - tapStart.x, e.clientY - tapStart.y), long = Date.now() - tapStart.t;
+      tapStart = null;
+      if (moved < 12 && long < 600 && !term.classList.contains("open") && !e.target.closest(".msg") && overIce(e.clientX, e.clientY)) openTerm();
+    }, { passive: true });
     // 노이즈: 창이 열려 있을 때만 1초에 15번쯤 새로 그려요
     (function () {
       const c = term.querySelector(".noise"), g = c.getContext("2d");
