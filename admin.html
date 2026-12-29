@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>관리자</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; color: #dbe6f5;
+      background: #05070c radial-gradient(ellipse at 50% 0%, rgba(90, 130, 200, .14), transparent 60%);
+      font-family: "Pretendard", -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    }
+    .wrap { max-width: 760px; margin: 0 auto; padding: 48px 20px 80px; }
+    h1 { font-weight: 300; letter-spacing: .3em; font-size: 15px; color: #9fb7da; margin: 0 0 28px; }
+    .panel {
+      background: rgba(150, 185, 235, .06); border: 1px solid rgba(160, 200, 255, .16);
+      border-radius: 14px; padding: 22px; margin-bottom: 20px; backdrop-filter: blur(8px);
+    }
+    label { display: block; font-size: 12px; color: #8ea6c8; margin: 14px 0 6px; }
+    input, select, textarea {
+      width: 100%; padding: 10px 12px; color: #e8f0fb; font: inherit; font-size: 14px;
+      background: rgba(10, 16, 28, .8); border: 1px solid rgba(160, 200, 255, .18); border-radius: 8px;
+    }
+    textarea { min-height: 140px; resize: vertical; }
+    button {
+      padding: 10px 18px; font: inherit; font-size: 13px; cursor: pointer; color: #e8f0fb;
+      background: rgba(120, 170, 240, .18); border: 1px solid rgba(160, 200, 255, .35); border-radius: 8px;
+    }
+    button:hover { background: rgba(120, 170, 240, .3); }
+    button.quiet { background: transparent; border-color: rgba(160, 200, 255, .18); }
+    button.danger { border-color: rgba(255, 140, 150, .4); color: #ffc4ca; }
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 16px; }
+    .check { display: flex; gap: 8px; align-items: center; font-size: 13px; margin-top: 14px; }
+    .check input { width: auto; }
+    .msg { font-size: 13px; color: #9fb7da; min-height: 18px; margin-top: 10px; }
+    .post { display: flex; gap: 14px; padding: 14px 0; border-top: 1px solid rgba(160, 200, 255, .1); }
+    .post:first-child { border-top: 0; }
+    .post img { width: 72px; height: 72px; object-fit: cover; border-radius: 8px; background: #0a1020; }
+    .post .info { flex: 1; min-width: 0; }
+    .post .meta { font-size: 11px; color: #7f95b5; }
+    .post .t { font-size: 15px; margin: 3px 0 8px; }
+    .badge { font-size: 11px; padding: 2px 8px; border-radius: 99px; margin-left: 6px;
+             background: rgba(255, 190, 120, .14); color: #ffd3a3; }
+    .badge.open { background: rgba(120, 220, 180, .12); color: #a8ecd0; }
+    .filter { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+    .filter button { padding: 6px 12px; font-size: 12px; }
+    .filter button.on { background: rgba(120, 170, 240, .35); }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>ADMIN</h1>
+
+    <!-- 로그인 -->
+    <div id="loginBox" class="panel">
+      <label>이메일</label>
+      <input id="email" type="email" autocomplete="username">
+      <label>비밀번호</label>
+      <input id="password" type="password" autocomplete="current-password">
+      <div class="row"><button id="loginBtn">로그인</button></div>
+      <div id="loginMsg" class="msg"></div>
+    </div>
+
+    <!-- 글쓰기 / 고치기 -->
+    <div id="app" class="hidden">
+      <div class="panel">
+        <div class="row" style="margin-top:0; justify-content:space-between">
+          <strong id="formTitle" style="font-weight:400">새 기록</strong>
+          <button class="quiet" id="logoutBtn">로그아웃</button>
+        </div>
+        <label>메뉴</label>
+        <select id="category"></select>
+        <label>제목</label>
+        <input id="title">
+        <label>내용</label>
+        <textarea id="body"></textarea>
+        <label>그림 (선택)</label>
+        <input id="image" type="file" accept="image/*">
+        <div class="check"><input id="isPrivate" type="checkbox"><span>비공개 (나만 보기)</span></div>
+        <div class="row">
+          <button id="saveBtn">저장</button>
+          <button class="quiet hidden" id="cancelBtn">고치기 취소</button>
+        </div>
+        <div id="saveMsg" class="msg"></div>
+      </div>
+
+      <div class="panel">
+        <div class="filter" id="filter"></div>
+        <div id="list"></div>
+      </div>
+
+      <!-- 방명록 관리 -->
+      <div class="panel">
+        <strong style="font-weight:400">방명록</strong>
+        <div id="gbList" style="margin-top:12px"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script type="module">
+    import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+    const cfg = window.SITE_CONFIG;
+    const sb = createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
+    const $ = id => document.getElementById(id);
+
+    const LOCKED_CATS = ["사진 백업", "글 백업"];
+    const removeImg = p => p.startsWith("locked/") ? sb.storage.from("locked").remove([p.slice(7)]) : sb.storage.from("backup").remove([p]);
+    let editing = null;      // 고치는 중인 글
+    let filterCat = "전체";
+
+    // 메뉴 목록 채우기
+    cfg.CATEGORIES.forEach(c => $("category").add(new Option(c, c)));
+    ["전체", ...cfg.CATEGORIES].forEach(c => {
+      const b = document.createElement("button");
+      b.textContent = c; b.className = "quiet" + (c === filterCat ? " on" : "");
+      b.onclick = () => { filterCat = c; [...$("filter").children].forEach(x => x.classList.toggle("on", x === b)); load(); };
+      $("filter").appendChild(b);
+    });
+
+    // 로그인 상태에 따라 화면 바꾸기
+    async function refresh() {
+      const { data: { session } } = await sb.auth.getSession();
+      $("loginBox").classList.toggle("hidden", !!session);
+      $("app").classList.toggle("hidden", !session);
+      if (session) { load(); loadGuestbook(); }
+    }
+
+    // 방명록 불러오기 + 지우기
+    async function loadGuestbook() {
+      const box = $("gbList");
+      const { data, error } = await sb.from("guestbook").select("*").order("created_at", { ascending: false });
+      box.innerHTML = "";
+      if (error) { box.textContent = "방명록을 불러오지 못했어요."; return; }
+      if (!data.length) { box.innerHTML = '<div class="msg">아직 방명록이 없어요.</div>'; return; }
+      for (const g of data) {
+        const row = document.createElement("div");
+        row.className = "post"; row.style.gridTemplateColumns = "1fr";
+        const info = document.createElement("div"); info.className = "info";
+        const meta = document.createElement("div"); meta.className = "meta";
+        meta.textContent = `${g.name} · ${new Date(g.created_at).toLocaleString("ko-KR")}`;
+        const t = document.createElement("div"); t.className = "t"; t.style.whiteSpace = "pre-wrap"; t.textContent = g.message;
+        const del = document.createElement("button"); del.className = "quiet danger"; del.textContent = "지우기";
+        del.onclick = async () => {
+          if (!confirm(`${g.name}님의 방명록을 지울까요? 되돌릴 수 없어요.`)) return;
+          await sb.from("guestbook").delete().eq("id", g.id);
+          loadGuestbook();
+        };
+        const btns = document.createElement("div"); btns.className = "row"; btns.style.marginTop = "0"; btns.append(del);
+        info.append(meta, t, btns); row.append(info); box.appendChild(row);
+      }
+    }
+
+    $("loginBtn").onclick = async () => {
+      $("loginMsg").textContent = "확인 중…";
+      const { error } = await sb.auth.signInWithPassword({ email: $("email").value, password: $("password").value });
+      $("loginMsg").textContent = error ? "로그인하지 못했어요. 이메일과 비밀번호를 확인해 주세요." : "";
+      $("password").value = "";
+      refresh();
+    };
+    $("logoutBtn").onclick = async () => { await sb.auth.signOut(); refresh(); };
+
+    // 그림 주소 (비공개 보관함이라 잠깐 열리는 주소를 받아요)
+    async function imageUrl(path) {
+      if (!path) return "";
+      if (path.startsWith("locked/")) return sb.storage.from("locked").getPublicUrl(path.slice(7)).data.publicUrl;
+      const { data } = await sb.storage.from("backup").createSignedUrl(path, 3600);
+      return data?.signedUrl || "";
+    }
+
+    // 목록 불러오기
+    async function load() {
+      let q = sb.from("posts").select("*").order("created_at", { ascending: false });
+      if (filterCat !== "전체") q = q.eq("category", filterCat);
+      const { data, error } = await q;
+      const list = $("list");
+      list.innerHTML = "";
+      if (error) { list.textContent = "목록을 불러오지 못했어요."; return; }
+      if (!data.length) { list.innerHTML = '<div class="msg">아직 기록이 없어요.</div>'; return; }
+      for (const p of data) {
+        const row = document.createElement("div");
+        row.className = "post";
+        const img = document.createElement("img");
+        img.alt = "";
+        if (p.image_path) imageUrl(p.image_path).then(u => img.src = u); else img.style.visibility = "hidden";
+        const info = document.createElement("div");
+        info.className = "info";
+        const meta = document.createElement("div");
+        meta.className = "meta";
+        meta.textContent = `${p.category} · ${new Date(p.created_at).toLocaleDateString("ko-KR")}`;
+        const badge = document.createElement("span");
+        badge.className = "badge" + (p.is_private ? "" : " open");
+        badge.textContent = p.is_private ? "비공개" : "공개";
+        meta.appendChild(badge);
+        const t = document.createElement("div");
+        t.className = "t"; t.textContent = p.title || "(제목 없음)";
+        const btns = document.createElement("div");
+        btns.className = "row"; btns.style.marginTop = "0";
+        const toggle = document.createElement("button");
+        toggle.className = "quiet";
+        toggle.textContent = p.is_private ? "공개로 바꾸기" : "비공개로 바꾸기";
+        toggle.onclick = async () => { await sb.from("posts").update({ is_private: !p.is_private }).eq("id", p.id); load(); };
+        const edit = document.createElement("button");
+        edit.className = "quiet"; edit.textContent = "고치기";
+        edit.onclick = () => startEdit(p);
+        const del = document.createElement("button");
+        del.className = "quiet danger"; del.textContent = "지우기";
+        del.onclick = async () => {
+          if (!confirm(`"${p.title || "제목 없음"}" 기록을 지울까요? 되돌릴 수 없어요.`)) return;
+          if (p.image_path) await removeImg(p.image_path);
+          await sb.from("posts").delete().eq("id", p.id);
+          load();
+        };
+        btns.append(toggle, edit, del);
+        info.append(meta, t, btns);
+        row.append(img, info);
+        list.appendChild(row);
+      }
+    }
+
+    function startEdit(p) {
+      editing = p;
+      $("formTitle").textContent = "기록 고치기";
+      $("category").value = p.category;
+      $("title").value = p.title;
+      $("body").value = p.body;
+      $("isPrivate").checked = p.is_private;
+      $("image").value = "";
+      $("cancelBtn").classList.remove("hidden");
+      scrollTo({ top: 0, behavior: "smooth" });
+    }
+    function resetForm() {
+      editing = null;
+      $("formTitle").textContent = "새 기록";
+      $("title").value = ""; $("body").value = ""; $("image").value = "";
+      $("isPrivate").checked = false;
+      $("cancelBtn").classList.add("hidden");
+    }
+    $("cancelBtn").onclick = resetForm;
+
+    // 저장 (새로 쓰기 / 고치기)
+    $("saveBtn").onclick = async () => {
+      $("saveMsg").textContent = "저장 중…";
+      const row = {
+        category: $("category").value,
+        title: $("title").value.trim(),
+        body: $("body").value,
+        is_private: $("isPrivate").checked
+      };
+      const file = $("image").files[0];
+      if (file) {
+        const ext = (file.name.split(".").pop() || "png").toLowerCase();
+        // 사진·글 백업 그림은 이름을 알 수 없는 주소로 따로 보관 (비밀번호를 맞혀야 주소를 알 수 있어요)
+        const locked = LOCKED_CATS.includes(row.category);
+        const name = locked ? `${crypto.randomUUID()}.${ext}` : `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+        const { error } = await sb.storage.from(locked ? "locked" : "backup").upload(name, file);
+        if (error) { $("saveMsg").textContent = "그림을 올리지 못했어요."; return; }
+        if (editing?.image_path) await removeImg(editing.image_path);
+        row.image_path = locked ? "locked/" + name : name;
+      }
+      const { error } = editing
+        ? await sb.from("posts").update(row).eq("id", editing.id)
+        : await sb.from("posts").insert(row);
+      $("saveMsg").textContent = error ? "저장하지 못했어요." : "저장했어요.";
+      if (!error) { resetForm(); load(); }
+    };
+
+    refresh();
+  </script>
+</body>
+</html>

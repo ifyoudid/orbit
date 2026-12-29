@@ -1,0 +1,1716 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Perihelion.our_orbit</title>
+  <link rel="icon" type="image/png" href="images/favicon.png">
+  <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
+
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: #000; }
+    body { overflow-x: hidden; }
+
+    /* ===== 첫 화면 ===== */
+    .hero {
+      position: relative;
+      height: 100vh;
+      min-height: 560px;
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      perspective: 1400px;       /* 철선이 입체적으로 기울어 보이게 */
+      background: #000 url("images/bg-space.webp") left center / cover no-repeat;   /* 우주 배경 그림 */
+    }
+
+    /* 결정 뒤로 아주 옅게 번지는 푸른 빛 */
+    .hero::before {
+      content: "";
+      position: absolute;
+      width: min(70vh, 80vw);
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(120, 160, 220, .05), transparent 65%);
+      animation: breathe 8s ease-in-out infinite;
+    }
+
+    /* 작은 별 */
+    #stars {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    /* ===== 결정과 철선을 겹쳐 두는 틀 ===== */
+    .piece {
+      position: relative;
+      width: min(82vh, 92vw);
+      aspect-ratio: 1;
+    }
+    .piece img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* 마우스를 따라 살짝 밀리는 층 (깊이에 따라 다르게 움직여요) */
+    .layer {
+      position: absolute;
+      inset: 0;
+      transition: transform .8s ease-out;
+    }
+
+    /* 결정: 보내주신 완성 그림과 같은 크기·자리에 두고, 아주 살짝 오르내려요 */
+    .piece img.crystal {
+      inset: auto;
+      left: 12.6%;
+      top: 9.4%;
+      width: 77%;
+      height: 77%;
+      animation: float 24s ease-in-out infinite;
+      filter: drop-shadow(0 0 30px rgba(110, 150, 215, .3));
+    }
+
+    /* 철선: 완성 그림과 같은 크기·자리, 얼음 위에 고정 */
+    .piece img.wires {
+      inset: auto;
+      left: 9.89%;
+      top: 7.18%;
+      width: 79%;
+      height: 79%;
+      filter: drop-shadow(0 0 6px rgba(255, 255, 255, .15));
+    }
+
+    /* I'm here 뒤 암전: 두 빛만 남아요 */
+    #blackout {
+      position: absolute; inset: 0; z-index: 2;
+      background: #000; opacity: 0; pointer-events: none;
+      transition: opacity 1.8s ease;
+    }
+    html.dark #blackout { opacity: 1; }
+    html.dark #glints { z-index: 3; }
+    .glintcanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    /* 주변을 떠다니는 작은 얼음 조각들 */
+    .piece img.shard {
+      inset: auto;
+      height: auto;
+      filter: drop-shadow(0 0 10px rgba(140, 180, 235, .3));
+    }
+    .piece img.shard1 { left: 27.75%; top: 16.29%; width: 10.1%; animation: drift 9s ease-in-out 0s infinite; --amp: -5px; }
+    .piece img.shard2 { left: 78.30%; top: 61.65%; width: 1.6%; animation: drift 7s ease-in-out -3s infinite; --amp: -5px; }
+    .piece img.shard3 { left: 67.70%; top: 65.56%; width: 6.8%; animation: drift 11s ease-in-out -6s infinite; --amp: -5px; }
+    .piece img.shard4 { left: 20.70%; top: 35.01%; width: 1.6%; animation: drift 8s ease-in-out -2s infinite; --amp: -5px; }
+    .piece img.shard5 { left: 65.20%; top: 73.73%; width: 1.2%; animation: drift 7.5s ease-in-out -5s infinite; --amp: -5px; }
+    .piece img.shard6 { left: 36.70%; top: 16.43%; width: 1.0%; animation: drift 8.5s ease-in-out -4s infinite; --amp: -5px; }
+    @keyframes drift {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      50%      { transform: translateY(var(--amp)) rotate(2deg); }
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      33%      { transform: translate(6px, -12px) rotate(-0.8deg); }
+      66%      { transform: translate(-5px, -5px) rotate(0.6deg); }
+    }
+    @keyframes orbit {
+      0%, 100% { transform: rotateX(0deg) rotateY(0deg) rotate(0deg) translateY(0); }
+      25%      { transform: rotateX(6deg) rotateY(-5deg) rotate(1.5deg) translateY(4px); }
+      50%      { transform: rotateX(0deg) rotateY(0deg) rotate(2deg) translateY(6px); }
+      75%      { transform: rotateX(-6deg) rotateY(5deg) rotate(1deg) translateY(3px); }
+    }
+        @keyframes breathe {
+      0%, 100% { opacity: .6; }
+      50%      { opacity: 1; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { animation: none !important; transition: none !important; }
+    }
+  
+    /* 화면이 가로로 넓을 때(컴퓨터)는 가로형 배경 */
+    @media (min-aspect-ratio: 1/1) {
+      .hero { background-image: url("images/bg-space-wide.webp"); background-position: center; }
+    }
+  
+    /* 휴대폰처럼 세로로 긴 화면: 배경은 별빛이 보이게 */
+    @media (max-aspect-ratio: 1/1) {
+      .hero { height: 100svh; background-position: 35% center; }
+    }
+  
+  
+    /* 커서: 얼음 조준선 (마우스가 있는 기기에서만) */
+    @media (pointer: fine) {
+      html, body, * { cursor: none; }
+      #cursor {
+        position: fixed; left: 0; top: 0; z-index: 99;
+        width: 42px; height: 42px; margin: -21px 0 0 -21px;
+        pointer-events: none;
+        background: url("images/cursor-hd.png") center / contain no-repeat;
+        filter: drop-shadow(0 0 6px rgba(140, 190, 255, .75));   /* 은은한 푸른빛 */
+        opacity: 0; transition: opacity .3s ease, width .2s ease-out, height .2s ease-out, margin .2s ease-out;
+      }
+      #cursor.on { opacity: .95; }
+      #cursor.onbar { opacity: 0 !important; transition: none; }
+      #cursor.hover { background-image: url("images/cursor-hover.png"); width: 50px; height: 50px; margin: -25px 0 0 -25px; }
+      /* 푸른빛 커서는 위에 겹쳐 두고 서서히 나타났다 사라지게 */
+      #cursor::after {
+        content: ""; position: absolute; inset: 0;
+        background: url("images/cursor-press.png") center / contain no-repeat;
+        opacity: 0; transition: opacity .22s ease-out;
+      }
+      #cursor.press { width: 54px; height: 54px; margin: -27px 0 0 -27px;
+                      transition: opacity .3s ease, width .15s ease-out, height .15s ease-out, margin .15s ease-out; }
+      #cursor.press::after { opacity: 1; transition: opacity .12s ease-out; }
+      #tail { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; z-index: 98; pointer-events: none; }
+    }
+    @media (pointer: coarse) { #cursor, #tail { display: none; } }
+    /* 사진 보호: 끌어서 저장, 길게 눌러 저장, 선택 막기 */
+    img, canvas {
+      -webkit-user-drag: none; user-select: none; -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+    /* ===== 얼음을 누르면 뜨는 단말기 창 ===== */
+    #term {
+      position: fixed; inset: 0; z-index: 50;
+      display: grid; place-items: center;
+      background: rgba(2, 5, 12, .62);
+      -webkit-backdrop-filter: blur(12px) brightness(.8); backdrop-filter: blur(12px) brightness(.8);   /* 뒤 배경을 확실히 흐리고 어둡게 */
+      opacity: 0; visibility: hidden;
+      transition: opacity .35s ease, visibility 0s linear .35s;
+    }
+    #term.open { opacity: 1; visibility: visible; transition: opacity .35s ease; }
+    #term .win {
+      position: relative;
+      width: min(88vw, 150vh); aspect-ratio: 1539 / 934;
+      /* 문자 창과 같은 디자인: 얼음빛 테두리 + 제목줄 + 반투명 홀로그램 */
+      border: 2px solid rgba(72, 104, 156, .75);
+      box-shadow: 0 0 16px rgba(110, 160, 230, .3), 6px 6px 0 rgba(0, 0, 0, .35);
+      font-family: "W95FA", "NeoDGM", monospace; -webkit-font-smoothing: none;
+      transform: scale(.9) translateY(14px); opacity: 0;
+      transition: transform .45s cubic-bezier(.2, .9, .3, 1), opacity .35s ease;
+    }
+    #term.open .win {
+      transform: none; opacity: 1;
+      filter: drop-shadow(0 0 10px rgba(110, 160, 230, .35));
+    }
+    /* 창 지지직은 버튼 위에 커서를 올렸을 때만 */
+    /* (버튼에 올렸을 때 창이 튀던 지지직은 뺐어요) */
+    /* 창 전체도 지지직: 가끔 옆으로 튀고, 색이 갈라지고, 흐려졌다 돌아와요 */
+    @keyframes winGlitch {
+      0%, 100% { left: 0px; top: 0px; opacity: 1; }
+      12% { left: -3px; top: 0px; opacity: .88;
+            filter: drop-shadow(-2px 0 0 rgba(255, 80, 120, .35)) drop-shadow(2px 0 0 rgba(80, 200, 255, .45)); }
+      13% { left: 0px; top: 0px; opacity: 1; filter: drop-shadow(0 0 10px rgba(110, 160, 230, .35)); }
+      47% { left: 2px; top: 0px; opacity: .92; }
+      48% { left: -4px; top: 1px; opacity: .75;
+            filter: drop-shadow(3px 0 0 rgba(255, 80, 120, .3)) drop-shadow(-3px 0 0 rgba(80, 200, 255, .45)); }
+      49% { left: 0px; top: 0px; opacity: 1; filter: drop-shadow(0 0 10px rgba(110, 160, 230, .35)); }
+      81% { left: 1px; top: 0px; opacity: .93; }
+      82% { left: 0px; top: 0px; opacity: 1; }
+    }
+    #term.open .screen { animation: none; }   /* 화면 깜빡임은 창과 함께 움직여요 */
+    #term.max .win { width: 100vw; height: 100svh; aspect-ratio: auto; }
+    /* 창 오른쪽 위 버튼: 가는 흰 선 아이콘 */
+    #term .tbar {
+      position: absolute; left: 0; right: 0; top: 0; height: 26px; padding: 0 4px 0 9px;
+      display: flex; align-items: center; justify-content: space-between;
+      background: rgba(72, 104, 156, .7); color: #fff; font-size: 13px; letter-spacing: .02em;
+    }
+    #term .btns { display: flex; align-items: center; gap: 4px; }
+    #term .btn {
+      width: 18px; height: 18px; padding: 0; border: 1px solid rgba(255, 255, 255, .55); background: none;
+      display: grid; place-items: center; opacity: .9;
+      transition: opacity .25s ease, filter .25s ease;
+    }
+    #term .btn svg { width: 70%; height: 70%; stroke: #fff; stroke-width: 1.6; fill: none; stroke-linecap: square; stroke-linejoin: miter; shape-rendering: crispEdges; }
+    #term .btn:hover { opacity: 1; background: rgba(255, 255, 255, .15); filter: drop-shadow(0 0 4px rgba(190, 220, 255, .9)); }
+    /* 홀로그램 같은 반투명 화면 */
+    #term .screen {
+      position: absolute; left: 0; right: 0; top: 26px; bottom: 0; overflow: hidden;   /* 화면 자체는 스크롤 없음 */
+      background:
+        repeating-linear-gradient(0deg, rgba(150, 195, 255, .035) 0 1px, transparent 1px 3px),
+        radial-gradient(ellipse at 50% 40%, rgba(90, 140, 210, .16), transparent 70%),
+        rgba(6, 12, 24, .42);
+      box-shadow: inset 0 0 40px rgba(120, 170, 240, .12);
+      -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+    }
+    #term .screen::before {   /* 아주 느리게 지나가는 빛줄기 */
+      content: ""; position: absolute; left: 0; right: 0; height: 30%; pointer-events: none;
+      background: linear-gradient(transparent, rgba(160, 205, 255, .05), transparent);
+      animation: holo 7s linear infinite;
+    }
+    @keyframes holo { from { top: -30%; } to { top: 100%; } }
+    /* 지지직: 화면이 가끔 깜빡이고, 노이즈가 끓고, 가로 줄이 튀어요 */
+    @keyframes flicker {
+      0%, 100% { opacity: 1; }  12% { opacity: .86; }  13% { opacity: 1; }
+      47% { opacity: .9; }  48% { opacity: .7; }  49% { opacity: 1; }  81% { opacity: .92; }  82% { opacity: 1; }
+    }
+    #term .noise { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: .09; mix-blend-mode: screen; image-rendering: pixelated; }
+    #term .screen::after {
+      content: ""; position: absolute; left: 0; right: 0; height: 3px; pointer-events: none;
+      background: rgba(170, 210, 255, .22); box-shadow: 0 0 6px rgba(150, 200, 255, .4);
+      animation: glitch 3.2s steps(1) infinite;
+    }
+    @keyframes glitch {
+      0% { top: 22%; opacity: 0; }  8% { top: 22%; opacity: 1; transform: translateX(-4px); }  10% { opacity: 0; }
+      41% { top: 63%; opacity: 1; transform: translateX(6px); height: 2px; }  43% { opacity: 0; }
+      74% { top: 38%; opacity: 1; transform: translateX(-2px); }  75% { opacity: 0; }  100% { opacity: 0; }
+    }
+    /* 스크롤바: 단말기 창과 같은 디자인 (얼음빛 파랑 막대 + 흰 선 화살표, 각지게) */
+    @supports (-moz-appearance: none) {
+      * { scrollbar-width: thin; scrollbar-color: rgb(72, 104, 156) rgba(6, 12, 24, .7); }
+    }
+    ::-webkit-scrollbar { width: 14px; height: 14px; }
+    ::-webkit-scrollbar-track {
+      background: rgba(6, 12, 24, .7);
+      box-shadow: inset 1px 0 0 rgb(72, 104, 156), inset -1px 0 0 rgb(72, 104, 156);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgb(72, 104, 156); border-radius: 0;
+      border: 3px solid transparent; background-clip: padding-box;
+    }
+    ::-webkit-scrollbar-thumb:hover { background-color: rgb(96, 132, 188); }
+    ::-webkit-scrollbar-button:single-button {
+      display: block; width: 14px; height: 14px; background-color: rgb(72, 104, 156);
+      background-repeat: no-repeat; background-position: center; background-size: 12px;
+    }
+    ::-webkit-scrollbar-button:single-button:hover { background-color: rgb(96, 132, 188); }
+    ::-webkit-scrollbar-button:single-button:vertical:decrement { background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2014%2014%27%3E%3Cpath%20d%3D%27M4%208.5l3-3%203%203%27%20fill%3D%27none%27%20stroke%3D%27white%27%20stroke-width%3D%271.4%27%20stroke-linecap%3D%27square%27%20stroke-linejoin%3D%27miter%27/%3E%3C/svg%3E"); }
+    ::-webkit-scrollbar-button:single-button:vertical:increment { background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2014%2014%27%3E%3Cpath%20d%3D%27M4%205.5l3%203%203-3%27%20fill%3D%27none%27%20stroke%3D%27white%27%20stroke-width%3D%271.4%27%20stroke-linecap%3D%27square%27%20stroke-linejoin%3D%27miter%27/%3E%3C/svg%3E"); }
+    ::-webkit-scrollbar-button:single-button:horizontal:decrement { background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2014%2014%27%3E%3Cpath%20d%3D%27M8.5%204l-3%203%203%203%27%20fill%3D%27none%27%20stroke%3D%27white%27%20stroke-width%3D%271.4%27%20stroke-linecap%3D%27square%27%20stroke-linejoin%3D%27miter%27/%3E%3C/svg%3E"); }
+    ::-webkit-scrollbar-button:single-button:horizontal:increment { background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2014%2014%27%3E%3Cpath%20d%3D%27M5.5%204l3%203-3%203%27%20fill%3D%27none%27%20stroke%3D%27white%27%20stroke-width%3D%271.4%27%20stroke-linecap%3D%27square%27%20stroke-linejoin%3D%27miter%27/%3E%3C/svg%3E"); }
+    ::-webkit-scrollbar-corner { background: rgb(72, 104, 156); }
+    /* 윈도우95 복각 픽셀 글꼴 (영문·숫자). 한글은 네오둥근모로 이어져요 */
+    @font-face {
+      font-family: "W95FA";
+      src: url("fonts/w95fa.woff2") format("woff2"), url("fonts/W95FA.otf") format("opentype");
+      font-weight: normal; font-display: swap;
+    }
+    @font-face {
+      font-family: "W95FA";
+      src: url("fonts/w95fa-bold.woff2") format("woff2"), url("fonts/W95FA-Bold.otf") format("opentype");
+      font-weight: bold; font-display: swap;
+    }
+    @font-face {
+      font-family: "NeoDGM";
+      src: url("fonts/neodgm.woff2") format("woff2");
+      font-display: swap;
+    }
+    /* ===== 창 안: 바탕화면 아이콘을 눌러 페이지를 넘나드는 탐색기 ===== */
+    #term .nav {
+      position: absolute; left: 0; right: 0; top: 0; height: 34px; z-index: 2;
+      display: flex; align-items: center; gap: 4px; padding: 0 8px;
+      border-bottom: 1px solid rgba(110, 150, 215, .35); background: rgba(10, 18, 34, .55);
+      font: 11px/1 "W95FA", "NeoDGM", monospace; color: #cfe0f7; -webkit-font-smoothing: none;
+    }
+    #term .nav button {
+      width: 24px; height: 22px; padding: 0; border: 1px solid transparent; background: none; color: #fff;
+      display: grid; place-items: center; opacity: .8;
+    }
+    #term .nav button:hover:not(:disabled) { border-color: rgba(140, 180, 240, .5); opacity: 1; }
+    #term .nav button:disabled { opacity: .25; }
+    #term .nav svg { width: 14px; height: 14px; stroke: #fff; stroke-width: 1.5; fill: none; stroke-linecap: square; stroke-linejoin: miter; }
+    #term .addr {
+      flex: 1; height: 22px; margin-left: 6px; padding: 0 10px; display: flex; align-items: center;
+      border: 1px solid rgba(110, 150, 215, .45); background: rgba(4, 8, 16, .6);
+      letter-spacing: .04em; white-space: nowrap; overflow: hidden;
+    }
+    #term .addr b { font-weight: 400; color: #8fb2e6; margin: 0 6px; }
+    #term .view {
+      position: absolute; left: 0; right: 0; top: 34px; bottom: 0; overflow-x: hidden; overflow-y: auto; z-index: 1;   /* 글이 넘칠 때만 세로 스크롤 */
+      padding: clamp(14px, 2.4vw, 34px);
+      font-family: "W95FA", "NeoDGM", monospace; color: #dbe7f7; -webkit-font-smoothing: none;
+    }
+    #term .view.enter { animation: viewIn .35s ease-out; }
+    @keyframes viewIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+    #term .icons { display: flex; flex-wrap: wrap; gap: clamp(10px, 2vw, 28px); align-content: flex-start; }
+    #term .icon {
+      width: clamp(74px, 8vw, 104px); padding: 10px 4px 8px; border: 1px solid transparent; background: none;
+      display: flex; flex-direction: column; align-items: center; gap: 8px; color: #dbe7f7;
+      font: 11px/1.3 "W95FA", "NeoDGM", monospace; letter-spacing: .02em; text-align: center;
+      text-shadow: 0 0 6px rgba(140, 190, 255, .5);
+    }
+    #term .icon svg { width: clamp(34px, 3.6vw, 48px); height: auto; stroke: #fff; stroke-width: 1.3; fill: none; stroke-linecap: square; stroke-linejoin: miter; opacity: .85; }
+    #term .icon:hover, #term .icon:focus-visible { border-color: rgba(140, 180, 240, .45); background: rgba(72, 104, 156, .22); outline: none; }
+    #term .icon img { width: clamp(44px, 4.6vw, 64px); height: auto; display: block; -webkit-user-drag: none; }
+    #term .icon:hover img { filter: drop-shadow(0 0 5px rgba(170, 210, 255, .75)) brightness(1.08); }
+    #term .icon:hover svg { opacity: 1; filter: drop-shadow(0 0 4px rgba(170, 210, 255, .8)); }
+    #term .page h2 { margin: 0 0 12px; font: 400 clamp(16px, 1.6vw, 20px)/1 "W95FA", "NeoDGM", monospace; letter-spacing: .06em; text-shadow: 0 0 8px rgba(140, 190, 255, .55); }
+    #term .page h2::before { content: "> "; color: #7fa6de; }
+    #term .page p { margin: 0; color: #8ea6c8; font: 11px/1.6 "W95FA", "NeoDGM", monospace; }
+    #term .page p::after { content: "_"; margin-left: 2px; animation: caret 1s steps(1) infinite; }
+    @keyframes caret { 50% { opacity: 0; } }
+    /* ===== 첫 화면에 쌓이는 문자 창 (메뉴 창과 같은 디자인) ===== */
+    #msgs { position: fixed; inset: 0; z-index: 30; pointer-events: none; }
+    .msg {
+      position: absolute; right: 0; bottom: 0; width: min(240px, 66vw);
+      border: 2px solid rgba(72, 104, 156, .75);
+      /* 유리처럼 뿌연 흐림 대신: 뒤가 또렷하게 비치는 홀로그램 (어두운 푸른 막 + 주사선) */
+      background:
+        repeating-linear-gradient(0deg, rgba(150, 195, 255, .06) 0 1px, transparent 1px 3px),
+        linear-gradient(rgba(70, 120, 200, .10), rgba(20, 40, 80, .05)),
+        rgba(4, 10, 22, .86);   /* 겹쳐도 뒤 창 글씨가 비치지 않게 거의 불투명하게 */
+      box-shadow: 0 0 12px rgba(110, 160, 230, .28), 4px 4px 0 rgba(0, 0, 0, .35);
+      font-family: "W95FA", "NeoDGM", monospace; color: #dbe7f7; -webkit-font-smoothing: none;
+      opacity: 0; transform: scale(.94); pointer-events: none;
+      transition: opacity .2s steps(3), transform .2s steps(3);
+    }
+    .msg.show { opacity: 1; transform: none; pointer-events: auto; }
+    #msgs:not(:has(.msg)) { display: none; }
+    .msg.show.bye, .msg.bye { opacity: 0; transform: scale(.94); pointer-events: none; animation: none; }
+    .msg .bar {
+      display: flex; align-items: center; justify-content: space-between;
+      height: 21px; padding: 0 3px 0 7px; background: rgba(72, 104, 156, .7); color: #fff; font-size: 12px; letter-spacing: .02em;
+    }
+    .msg .bar .x {
+      width: 15px; height: 15px; padding: 0; border: 1px solid rgba(255, 255, 255, .55); background: none;
+      display: grid; place-items: center;
+    }
+    .msg .bar .x svg { width: 8px; height: 8px; stroke: #fff; stroke-width: 1.6; fill: none; stroke-linecap: square; }
+    .msg .bar .x:hover { background: rgba(255, 255, 255, .15); }
+    .msg .body { display: flex; gap: 10px; align-items: center; padding: 11px 12px 4px; position: relative; }
+    .msg .body::before {   /* 홀로그램 주사선 */
+      content: ""; position: absolute; inset: 0; pointer-events: none;
+      background: repeating-linear-gradient(0deg, rgba(150, 195, 255, .035) 0 1px, transparent 1px 3px);
+    }
+    .msg .ico { flex: none; width: 26px; height: 26px; stroke: #fff; stroke-width: 1.5; fill: none; stroke-linecap: square;
+                filter: drop-shadow(0 0 4px rgba(170, 210, 255, .6)); }
+    .msg .txt { font-size: 12px; line-height: 1.45; text-shadow: 0 0 6px rgba(140, 190, 255, .45); word-break: keep-all; }
+    .msg .row { display: flex; justify-content: center; gap: 6px; padding: 8px 8px 10px; }
+    /* 윈도우95 버튼처럼 볼록하게 (얼음빛 색으로) */
+    .msg .row button {
+      flex: 1; max-width: 70px; height: 20px; padding: 0 4px; font: 11px "W95FA", "NeoDGM", monospace; color: #e6eefa;
+      background: rgba(72, 104, 156, .3); border: 0; border-radius: 0;
+      box-shadow: inset 1px 1px 0 rgba(200, 225, 255, .75), inset -1px -1px 0 rgba(4, 8, 18, .95),
+                  inset 2px 2px 0 rgba(130, 170, 225, .35), inset -2px -2px 0 rgba(30, 50, 85, .9);
+    }
+    .msg .row button u { text-decoration: underline; text-underline-offset: 2px; }
+    .msg .row button.def {   /* 기본 버튼: 바깥 진한 테두리 + 안쪽 점선 */
+      outline: 1px solid rgba(4, 8, 18, .95); outline-offset: 0;
+      background-image: linear-gradient(rgba(220, 235, 255, .7), rgba(220, 235, 255, .7));
+      background-size: 0 0;
+    }
+    .msg .row button span { padding: 0 6px; outline: 1px dotted transparent; outline-offset: 1px; }
+    /* 점선 네모는 커서를 올리거나 누를 때만 */
+    .msg .row button:hover span, .msg .row button:active span { outline-color: rgba(220, 235, 255, .8); }
+    .msg .row button:hover { background-color: rgba(72, 104, 156, .5); color: #fff; }
+    .msg .row button:active {
+      box-shadow: inset 1px 1px 0 rgba(4, 8, 18, .95), inset -1px -1px 0 rgba(200, 225, 255, .75),
+                  inset 2px 2px 0 rgba(30, 50, 85, .9);
+      padding-top: 1px; padding-left: 5px;
+    }
+        /* 진짜 에러처럼 치지직: 뜰 때 지글거리며 나타나고, 가끔 혼자 튀어요 */
+    .msg.show { animation: msgIn .45s steps(1) both; }
+    @keyframes msgIn {
+      0%   { opacity: 0; translate: 0 0; }
+      15%  { opacity: .9; translate: -6px 0; filter: drop-shadow(3px 0 0 rgba(255, 70, 110, .6)) drop-shadow(-3px 0 0 rgba(70, 200, 255, .7)); clip-path: inset(20% 0 45% 0); }
+      30%  { opacity: .3; translate: 4px 1px; clip-path: inset(0 0 60% 0); }
+      45%  { opacity: 1; translate: -2px 0; filter: drop-shadow(-2px 0 0 rgba(255, 70, 110, .5)) drop-shadow(2px 0 0 rgba(70, 200, 255, .6)); clip-path: inset(50% 0 0 0); }
+      60%  { opacity: .6; translate: 3px 0; clip-path: none; }
+      75%  { opacity: 1; translate: 0 0; filter: none; }
+      100% { opacity: 1; translate: 0 0; }
+    }
+    .msg.show.glitch { animation: msgGlitch .32s steps(1); }
+    @keyframes msgGlitch {
+      0%   { translate: 5px 0; filter: drop-shadow(-3px 0 0 rgba(255, 70, 110, .6)) drop-shadow(3px 0 0 rgba(70, 200, 255, .7)); clip-path: inset(10% 0 55% 0); }
+      25%  { translate: -4px 0; clip-path: inset(55% 0 5% 0); opacity: .7; }
+      50%  { translate: 2px -1px; filter: drop-shadow(2px 0 0 rgba(255, 70, 110, .5)) drop-shadow(-2px 0 0 rgba(70, 200, 255, .6)); clip-path: none; opacity: 1; }
+      75%  { translate: -1px 0; opacity: .85; }
+      100% { translate: 0 0; filter: none; opacity: 1; }
+    }
+    /* 문자 창도 홀로그램처럼: 잔잔한 노이즈가 끓고, 빛줄이 지나가고, 살짝 깜빡여요 */
+    .msg::after {
+      content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 2;
+      background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .65  0 0 0 0 .8  0 0 0 0 1  0 0 0 1.4 -.35'/%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url%28%23n%29'/%3E%3C/svg%3E") 0 0 / 120px 120px;
+      opacity: .16; mix-blend-mode: screen;
+      animation: msgNoise .35s steps(4) infinite;
+    }
+    @keyframes msgNoise { 0% { background-position: 0 0; } 25% { background-position: -37px 21px; } 50% { background-position: 18px -44px; } 75% { background-position: -51px -13px; } 100% { background-position: 0 0; } }
+    .msg .body::after {
+      content: ""; position: absolute; left: 0; right: 0; height: 40%; top: -40%; pointer-events: none;
+      background: linear-gradient(transparent, rgba(160, 205, 255, .09), transparent);
+      animation: msgScan 3.4s linear infinite;
+    }
+    @keyframes msgScan { to { top: 100%; } }
+    .msg.show .body, .msg.show .row { animation: msgFlicker 3.7s steps(1) infinite; }
+    @keyframes msgFlicker { 0%, 100% { opacity: 1; } 31% { opacity: .82; } 32% { opacity: 1; } 67% { opacity: .9; } 68% { opacity: .74; } 69% { opacity: 1; } }
+    .msg .body { overflow: hidden; }
+    #term .screen > .holo {
+      position: absolute; inset: 0; pointer-events: none; z-index: 3;
+      background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .65  0 0 0 0 .8  0 0 0 0 1  0 0 0 1.4 -.35'/%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url%28%23n%29'/%3E%3C/svg%3E") 0 0 / 120px 120px; opacity: .12; mix-blend-mode: screen;
+      animation: msgNoise .35s steps(4) infinite;
+    }
+    /* Cancel을 누르면 글자가 지지직하며 바뀌어요 */
+    .msg .txt.zap { animation: txtZap .4s steps(1) both; }
+    @keyframes txtZap {
+      0% { opacity: 0; transform: translateX(-3px); text-shadow: -2px 0 rgba(255, 80, 120, .7), 2px 0 rgba(80, 200, 255, .8); }
+      25% { opacity: 1; transform: translateX(2px); clip-path: inset(0 0 45% 0); }
+      50% { transform: translateX(-1px); clip-path: inset(40% 0 0 0); text-shadow: 2px 0 rgba(255, 80, 120, .6), -2px 0 rgba(80, 200, 255, .7); }
+      75% { transform: none; clip-path: none; }
+      100% { opacity: 1; transform: none; clip-path: none; text-shadow: 0 0 6px rgba(140, 190, 255, .45); }
+    }
+    /* Help 뒤에 뜨는 창: 타자 치듯 찍히는 글자 + 깜빡이는 커서 */
+    .msg .txt.typing::after { content: "_"; margin-left: 1px; animation: caret 1s steps(1) infinite; }
+    /* Help를 누르면 화면이 잠깐 어두워지고 노이즈가 지나가요 */
+    /* Help: 남아 있는 문자 창들이 살짝 떨려요 */
+    html.icezap .msg:not(.helpmsg) { animation: msgShiver .75s steps(1) both; }
+    @keyframes msgShiver {
+      0% { translate: -5px 0; filter: drop-shadow(-3px 0 0 rgba(255, 80, 120, .55)) drop-shadow(3px 0 0 rgba(80, 200, 255, .65)); clip-path: inset(0 0 48% 0); }
+      9% { translate: 6px 1px; clip-path: inset(38% 0 14% 0); opacity: .7; }
+      18% { translate: -3px -1px; clip-path: none; opacity: 1; filter: drop-shadow(3px 0 0 rgba(255, 80, 120, .5)) drop-shadow(-3px 0 0 rgba(80, 200, 255, .6)); }
+      27% { translate: 4px 0; clip-path: inset(62% 0 0 0); }
+      36% { translate: -2px 1px; clip-path: none; opacity: .55; filter: none; }
+      45% { translate: 3px 0; opacity: 1; filter: drop-shadow(-2px 0 0 rgba(80, 200, 255, .6)); clip-path: inset(10% 0 55% 0); }
+      58% { translate: -1px 0; clip-path: none; filter: none; }
+      70% { translate: 1px 0; opacity: .85; }
+      82%, 100% { translate: 0 0; opacity: 1; filter: none; clip-path: none; }
+    }
+    @media (max-width: 600px) {
+      .msg { width: min(196px, 56vw); }
+      .msg .bar { height: 19px; font-size: 11px; }
+      .msg .body { padding: 9px 9px 3px; gap: 8px; }
+      .msg .ico { width: 22px; height: 22px; }
+      .msg .txt { font-size: 11px; }
+      .msg .row { gap: 4px; padding: 7px 6px 8px; }
+      .msg .row button { font-size: 10px; height: 18px; padding: 0 2px; }
+      .msg .row button span { padding: 0 3px; }
+    }
+    #term .tbar span { display: flex; align-items: center; gap: 6px; }
+    #term .tbar .appico { width: 18px; height: 18px; -webkit-user-drag: none; }
+    /* Cancel로 "취소할 수 없습니다."가 뜰 때만 아이콘이 경고 삼각형으로 바뀌어요 */
+    .msg .warnico { display: none; flex: none; width: 28px; height: 28px; }
+    /* 경고 삼각형 대신 원래 X 아이콘 그대로 (사용자 요청) */
+    .msg.out { pointer-events: none; animation: msgOut .65s steps(1) both !important; transform-origin: center; }
+    @keyframes msgOut {
+      0% { translate: -4px 0; filter: drop-shadow(-3px 0 0 rgba(255, 80, 120, .55)) drop-shadow(3px 0 0 rgba(80, 200, 255, .65)); }
+      12% { translate: 5px 0; clip-path: inset(30% 0 20% 0); }
+      24% { translate: 0 0; clip-path: none; filter: none; opacity: .7; }
+      36% { opacity: 1; transform: scaleY(.5); filter: brightness(1.6); }
+      48% { transform: scaleY(.12); filter: brightness(2.2); }
+      60% { transform: scale(.85, .03); filter: brightness(2.6); }
+      74% { transform: scale(.25, .02); opacity: .8; }
+      86%, 100% { transform: scale(0, 0); opacity: 0; }
+    }
+    .msg .bar { touch-action: none; user-select: none; }
+    .msg.dragging, #term .win.dragging { transition: none; }
+    #term.max .win { translate: none !important; }
+    .msg .row button.gone { pointer-events: none; animation: btnGone .45s steps(1) both; }
+    @keyframes btnGone {
+      0% { translate: -3px 0; filter: drop-shadow(-2px 0 0 rgba(255, 80, 120, .6)) drop-shadow(2px 0 0 rgba(80, 200, 255, .7)); }
+      25% { translate: 3px 0; clip-path: inset(40% 0 0 0); opacity: .6; }
+      50% { translate: 0 0; clip-path: inset(0 0 60% 0); opacity: .8; }
+      75% { opacity: .3; clip-path: inset(45% 0 45% 0); }
+      100% { opacity: 0; }
+    }
+      /* ===== 메뉴창을 에러창과 같은 Win95 + 얼음빛 디자인으로 통일 ===== */
+    #term .btn, .msg .bar .x, #term .nav button {
+      border: 0; border-radius: 0; opacity: 1; filter: none;
+      background: rgba(72, 104, 156, .35);
+      box-shadow: inset 1px 1px 0 rgba(200, 225, 255, .75), inset -1px -1px 0 rgba(4, 8, 18, .95),
+                  inset 2px 2px 0 rgba(130, 170, 225, .35), inset -2px -2px 0 rgba(30, 50, 85, .9);
+    }
+    #term .btn { width: 20px; height: 18px; }
+    #term .btn svg { width: 60%; height: 60%; }
+    #term .btn:hover, .msg .bar .x:hover, #term .nav button:hover:not(:disabled) {
+      background: rgba(72, 104, 156, .55); filter: none; border-color: transparent;
+    }
+    #term .btn:active, .msg .bar .x:active, #term .nav button:active:not(:disabled) {
+      box-shadow: inset 1px 1px 0 rgba(4, 8, 18, .95), inset -1px -1px 0 rgba(200, 225, 255, .75),
+                  inset 2px 2px 0 rgba(30, 50, 85, .9);
+    }
+    #term .btn:active svg, #term .nav button:active:not(:disabled) svg { translate: 1px 1px; }
+    #term .nav button { width: 26px; height: 22px; }
+    #term .nav button:disabled { opacity: .35; }
+    /* 주소창: 오목하게 파인 입력칸 */
+    #term .addr {
+      border: 0; background: rgba(2, 6, 14, .85);
+      box-shadow: inset 1px 1px 0 rgba(4, 8, 18, .95), inset -1px -1px 0 rgba(200, 225, 255, .6),
+                  inset 2px 2px 0 rgba(30, 50, 85, .9), inset -2px -2px 0 rgba(130, 170, 225, .3);
+    }
+    #term .nav { background: rgba(10, 20, 38, .92); border-bottom: 1px solid rgba(72, 104, 156, .75); }
+    /* 화면: 에러창처럼 거의 불투명 (주사선·지지직은 그대로) */
+    #term .screen {
+      background:
+        repeating-linear-gradient(0deg, rgba(150, 195, 255, .05) 0 1px, transparent 1px 3px),
+        linear-gradient(rgba(70, 120, 200, .10), rgba(20, 40, 80, .05)),
+        rgba(4, 10, 22, .88);
+      -webkit-backdrop-filter: none; backdrop-filter: none;
+    }
+    #term .win { box-shadow: 0 0 12px rgba(110, 160, 230, .28), 6px 6px 0 rgba(0, 0, 0, .35); }
+    /* 아이콘: 누르거나 올리면 에러창 버튼처럼 점선 네모 */
+    #term .icon, #term .icon:hover, #term .icon:focus-visible { border: 0; background: none; outline: 1px dotted transparent; outline-offset: -2px; }
+    #term .icon:hover, #term .icon:focus-visible, #term .icon:active { outline-color: rgba(220, 235, 255, .8); background: rgba(72, 104, 156, .22); }
+      #term.closing .win { animation: msgOut .62s steps(1) both !important; transform-origin: center; transition: none; }
+    #term.closing { pointer-events: none; }
+      /* ===== 메뉴창을 진짜 바탕화면처럼: 아이콘은 왼쪽 세로줄, 오른쪽엔 얼음 그림 배경, 아래엔 작업표시줄 ===== */
+    #term .view { bottom: 32px; }
+    #term .icons { flex-direction: column; flex-wrap: wrap; height: 100%; gap: clamp(4px, 1vh, 12px) clamp(8px, 1.2vw, 16px); align-content: flex-start; }
+    #term .icon { width: clamp(68px, 6.4vw, 92px); padding: 6px 4px; }
+    #term .wall {
+      position: absolute; right: 4%; top: 50%; width: auto; height: 72%; translate: 0 -46%;
+      opacity: 0; pointer-events: none; z-index: 0; -webkit-user-drag: none;
+      filter: drop-shadow(0 0 24px rgba(110, 160, 230, .35)) saturate(.8);
+      transition: opacity .5s ease;
+    }
+    #term.at-home .wall { opacity: .22; }
+    #term .taskbar {
+      position: absolute; left: 0; right: 0; bottom: 0; height: 32px; z-index: 2;
+      display: flex; align-items: center; justify-content: space-between; padding: 0 5px;
+      background: rgba(10, 20, 38, .95); border-top: 1px solid rgba(72, 104, 156, .75);
+      box-shadow: inset 0 1px 0 rgba(200, 225, 255, .18);
+      font: 11px/1 "W95FA", "NeoDGM", monospace; color: #dbe7f7; -webkit-font-smoothing: none;
+    }
+    #term .start {
+      height: 22px; padding: 0 8px 0 5px; display: flex; align-items: center; gap: 5px;
+      font: inherit; color: #fff; border: 0; border-radius: 0; background: rgba(72, 104, 156, .35); box-shadow: inset 1px 1px 0 rgba(200, 225, 255, .75), inset -1px -1px 0 rgba(4, 8, 18, .95), inset 2px 2px 0 rgba(130, 170, 225, .35), inset -2px -2px 0 rgba(30, 50, 85, .9);
+    }
+    #term .start img { width: 15px; height: 15px; -webkit-user-drag: none; }
+    #term .start:hover { background: rgba(72, 104, 156, .55); }
+    #term .start:active { box-shadow: inset 1px 1px 0 rgba(4, 8, 18, .95), inset -1px -1px 0 rgba(200, 225, 255, .6), inset 2px 2px 0 rgba(30, 50, 85, .9); }
+    #term .tray { height: 22px; padding: 0 10px; display: flex; align-items: center; letter-spacing: .04em; box-shadow: inset 1px 1px 0 rgba(4, 8, 18, .95), inset -1px -1px 0 rgba(200, 225, 255, .6), inset 2px 2px 0 rgba(30, 50, 85, .9); background: rgba(2, 6, 14, .6); }
+      #term.at-home .taskbar .left { visibility: hidden; }   /* 홈에서는 오른쪽 아래 시계만 */
+    #term .taskbar .left { display: flex; align-items: center; gap: 4px; }
+    #term .taskbar .task {
+      height: 22px; min-width: 120px; padding: 0 10px 0 5px; display: flex; align-items: center; gap: 6px;
+      background: rgba(72, 104, 156, .28); box-shadow: inset 1px 1px 0 rgba(4, 8, 18, .95), inset -1px -1px 0 rgba(200, 225, 255, .6), inset 2px 2px 0 rgba(30, 50, 85, .9);   /* 눌려 있는 탭 = 지금 열린 창 */
+    }
+    #term .taskbar .task img { width: 16px; height: 16px; image-rendering: pixelated; -webkit-user-drag: none; }
+    #term .taskbar { animation: tbIn .25s steps(3) both; }
+    @keyframes tbIn { from { opacity: 0; translate: 0 6px; } to { opacity: 1; translate: 0 0; } }
+      /* ===== 레퍼런스처럼: 아이콘 두 줄 + 이름, 휴지통은 구석, 화면은 반투명해서 흐린 우주가 비쳐요 ===== */
+    #term .screen {
+      background:
+        repeating-linear-gradient(0deg, rgba(150, 195, 255, .04) 0 1px, transparent 1px 3px),
+        radial-gradient(ellipse at 50% 40%, rgba(90, 140, 210, .14), transparent 70%),
+        rgba(6, 12, 24, .45);
+    }
+    #term .icons { display: grid; grid-auto-flow: column; grid-template-rows: repeat(3, auto); justify-content: start; align-content: start;
+                   gap: clamp(6px, 1.4vh, 16px) clamp(10px, 1.6vw, 22px); height: 100%; position: relative; }
+    #term .icon { width: clamp(76px, 7vw, 100px); gap: 6px; padding: 6px 4px; }
+    #term .icon .lbl { font: 11px/1.25 "W95FA", "NeoDGM", monospace; color: #e6eefa; text-shadow: 0 0 6px rgba(140, 190, 255, .55), 1px 1px 0 rgba(0, 0, 0, .6); word-break: keep-all; }
+    #term .icon:hover .lbl, #term .icon:focus-visible .lbl { background: rgba(72, 104, 156, .75); color: #fff; }
+    #term .icon.corner { position: absolute; right: 0; bottom: 0; }
+        /* ===== 메뉴창 = 에러창을 그대로 키운 모양 (테두리·제목줄·버튼·바탕 모두 같은 값) ===== */
+    #term .win { border: 2px solid rgba(72, 104, 156, .75); box-shadow: 0 0 12px rgba(110, 160, 230, .28), 4px 4px 0 rgba(0, 0, 0, .35); }
+    #term.open .win { filter: none; }
+    #term .tbar { height: 21px; padding: 0 3px 0 7px; font-size: 12px; background: rgba(72, 104, 156, .7); }
+    #term .btns { gap: 2px; }
+    #term .btn { width: 15px; height: 15px; }
+    #term .btn svg { width: 8px; height: 8px; }
+    #term .screen {
+      top: 21px;
+      background:
+        repeating-linear-gradient(0deg, rgba(150, 195, 255, .06) 0 1px, transparent 1px 3px),
+        linear-gradient(rgba(70, 120, 200, .10), rgba(20, 40, 80, .05)),
+        rgba(4, 10, 22, .86);
+      box-shadow: none;
+    }
+    #term .screen > .holo { opacity: .16; }
+    #term .nav { background: transparent; border-bottom: 1px solid rgba(72, 104, 156, .5); }
+    #term .addr { font-size: 12px; }
+    #term .taskbar { background: rgba(4, 10, 22, .9); }
+      /* ===== 첫 화면 오른쪽: 그림판 창 (그림은 images/paint-art.webp 로 넣으면 떠요) ===== */
+    #term .paint {
+      position: absolute; z-index: 2; right: 4%; top: calc(34px + 5%); bottom: calc(32px + 5%); width: 54%;   /* 아래 시계 줄과 띄움 */
+      display: none; flex-direction: column;
+      border: 2px solid rgba(72, 104, 156, .75); background: rgba(4, 10, 22, .92);
+      box-shadow: 0 0 12px rgba(110, 160, 230, .28), 4px 4px 0 rgba(0, 0, 0, .35);
+      font: 11px/1 "W95FA", "NeoDGM", monospace; color: #dbe7f7; -webkit-font-smoothing: none;
+    }
+    #term.at-home .paint { display: flex; }
+    #term .pbar { height: 19px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 3px 0 6px;
+                  background: rgba(72, 104, 156, .7); color: #fff; }
+    #term .pbar .px { width: 13px; height: 13px; box-shadow: inset 1px 1px 0 rgba(200, 225, 255, .75), inset -1px -1px 0 rgba(4, 8, 18, .95), inset 2px 2px 0 rgba(130, 170, 225, .35), inset -2px -2px 0 rgba(30, 50, 85, .9); background: rgba(72, 104, 156, .35); }
+    #term .pmenu { flex: none; display: flex; gap: 12px; padding: 5px 8px; border-bottom: 1px solid rgba(72, 104, 156, .45); }
+    #term .pmenu span::first-letter { text-decoration: underline; }
+    #term .pbody { flex: 1; min-height: 0; display: flex; gap: 6px; padding: 6px; }
+    #term .ptools { flex: none; display: grid; grid-template-columns: repeat(2, 18px); grid-auto-rows: 18px; gap: 2px; align-content: start; }
+    #term .tool { box-shadow: inset 1px 1px 0 rgba(200, 225, 255, .75), inset -1px -1px 0 rgba(4, 8, 18, .95), inset 2px 2px 0 rgba(130, 170, 225, .35), inset -2px -2px 0 rgba(30, 50, 85, .9); background: rgba(72, 104, 156, .3); }
+    #term .tool.on { box-shadow: inset 1px 1px 0 rgba(4, 8, 18, .95), inset -1px -1px 0 rgba(200, 225, 255, .6), inset 2px 2px 0 rgba(30, 50, 85, .9); background: rgba(130, 170, 225, .25); }
+    #term .pcanvas { flex: 1; min-width: 0; position: relative; overflow: hidden; box-shadow: inset 1px 1px 0 rgba(4, 8, 18, .95), inset -1px -1px 0 rgba(200, 225, 255, .6), inset 2px 2px 0 rgba(30, 50, 85, .9); background: #dfe9f5; }
+    #term .pcanvas img { position: absolute; inset: 2px; width: calc(100% - 4px); height: calc(100% - 4px); object-fit: cover; -webkit-user-drag: none; }
+    #term .ppal { flex: none; display: grid; grid-template-columns: 26px repeat(7, 13px); grid-template-rows: repeat(2, 13px); gap: 2px; padding: 4px 6px; }
+    #term .ppal b { grid-row: span 2; box-shadow: inset 1px 1px 0 rgba(4, 8, 18, .95), inset -1px -1px 0 rgba(200, 225, 255, .6), inset 2px 2px 0 rgba(30, 50, 85, .9); background: linear-gradient(135deg, #08101f 50%, #f0f8ff 50%); }
+    #term .ppal i { box-shadow: inset 1px 1px 0 rgba(4, 8, 18, .95), inset -1px -1px 0 rgba(200, 225, 255, .6), inset 2px 2px 0 rgba(30, 50, 85, .9); }
+    #term .pstatus { flex: none; margin: 0 4px 4px; padding: 4px 6px; box-shadow: inset 1px 1px 0 rgba(4, 8, 18, .95), inset -1px -1px 0 rgba(200, 225, 255, .6), inset 2px 2px 0 rgba(30, 50, 85, .9); color: #a9bfdd; white-space: nowrap; overflow: hidden; }
+    #term.at-home .icons { max-width: 38%; }
+    @media (max-width: 600px) { #term .paint { display: none !important; } #term.at-home .icons { max-width: none; } }
+      /* 아이콘 배치: 2열 × 3줄로 칸을 똑같이 나눠 가지런하게 (휴지통도 같은 칸에) */
+    #term.at-home .icons {
+      display: grid; grid-auto-flow: column; grid-template-rows: repeat(4, 1fr); grid-template-columns: repeat(2, clamp(56px, 5.5vw, 76px));
+      align-items: center; justify-items: center; justify-content: start; align-content: stretch;
+      gap: 0 clamp(8px, 1.6vw, 22px); height: 100%; max-width: 38%; padding: 2% 0 2% 2%; box-sizing: border-box;
+    }
+    #term.at-home .icon.corner { position: static; }
+    #term.at-home .icon { width: 100%; }
+      @media (max-width: 600px) { #term.at-home .icons { max-width: none; grid-auto-flow: row; grid-template-columns: repeat(4, 1fr); grid-template-rows: none; justify-content: stretch; padding: 4%; } }
+      /* 아이콘: 28칸 픽셀 그림을 정수배(2배·3배)로 또렷하게 */
+    #term .icon img.pxi, #term.at-home .icon img.pxi { width: 28px; height: 28px; image-rendering: pixelated; image-rendering: crisp-edges; }
+    /* 아이콘은 항상 2배(56px)로 — 큰 화면 3배는 뺐어요 */
+    #term .icon:hover img.pxi { filter: drop-shadow(0 0 4px rgba(130, 170, 225, .6)); }
+      /* 보관함 비밀번호 창 */
+    #term .lockbox { position: absolute; z-index: 6; inset: 0; margin: auto; height: max-content; width: min(250px, 80%); }
+    #term .lockbox .lockico { width: 28px; height: 28px; image-rendering: pixelated; flex: none; }
+    #term .lockbox .pw { padding: 6px 12px 0; }
+    #term .lockbox input {
+      width: 100%; box-sizing: border-box; height: 22px; padding: 0 8px; border: 0; outline: none;
+      background: rgba(2, 6, 14, .85); color: #e6eefa; font: 12px "W95FA", "NeoDGM", monospace; letter-spacing: .2em;
+      box-shadow: inset 1px 1px 0 rgba(4, 8, 18, .95), inset -1px -1px 0 rgba(200, 225, 255, .6), inset 2px 2px 0 rgba(30, 50, 85, .9); cursor: none;
+    }
+    #term .lockbox.denied { animation: msgShiver .6s steps(1) both; }
+    #term .lockbox.denied .txt { color: #ffb3c2; text-shadow: 0 0 6px rgba(255, 90, 130, .6); }
+  
+    /* 아이콘을 누르면 메뉴 안에 새 글 창이 떠요 (에러창과 같은 틀) */
+    #term .docwin { position: absolute; z-index: 5; inset: calc(34px + 7%) 0 calc(32px + 7%); margin: 0 auto; width: min(560px, 86%);
+                    display: flex; flex-direction: column; max-width: none; }
+    #term .docwin .pmenu { font: 11px/1 "W95FA", "NeoDGM", monospace; color: #dbe7f7; }
+    #term .docwin .dtext { flex: 1; min-height: 0; margin: 4px; padding: 12px 14px; overflow: auto;
+                           box-shadow: inset 1px 1px 0 rgba(4, 8, 18, .95), inset -1px -1px 0 rgba(200, 225, 255, .6), inset 2px 2px 0 rgba(30, 50, 85, .9);
+                           background: rgba(2, 6, 14, .6); font: 13px/1.7 "NeoDGM", monospace; color: #dbe7f7; white-space: pre-wrap; text-align: left; }
+    #term .docwin .dtext .caret { animation: caretBlink 1s steps(1) infinite; }
+    @keyframes caretBlink { 50% { opacity: 0; } }
+    #term.doc-open .taskbar .left { visibility: visible; }
+
+    #term .bannerwin .dtext { white-space: normal; font-size: 12px; }
+    #term .bn-sec { font: 11px/1 "W95FA", monospace; color: #8fb0dc; letter-spacing: .06em; margin: 10px 0 6px; }
+    #term .bn-sec:first-child { margin-top: 0; }
+    #term .bn-ours { width: 200px; height: 40px; display: grid; place-items: center; border: 1px dashed rgba(130, 170, 225, .5); color: #8fb0dc; }
+    #term .bn-ours img { display: block; max-width: 200px; max-height: 40px; image-rendering: auto; }
+    #term .bn-code { display: flex; gap: 6px; align-items: stretch; }
+    #term .bn-code textarea { flex: 1; min-width: 0; height: 52px; resize: none; padding: 5px 6px; border: 0; outline: 0; background: rgba(2, 6, 14, .8); color: #dbe7f7;
+      font: 11px/1.4 "NeoDGM", monospace; box-shadow: inset 1px 1px 0 rgba(4, 8, 18, .95), inset -1px -1px 0 rgba(200, 225, 255, .6), inset 2px 2px 0 rgba(30, 50, 85, .9); }
+    #term .bn-copy { flex: none; padding: 0 10px; font: 12px/1 "W95FA", monospace; color: #fff; border: 0;
+      background: rgba(72, 104, 156, .5); box-shadow: inset 1px 1px 0 rgba(200, 225, 255, .75), inset -1px -1px 0 rgba(4, 8, 18, .95), inset 2px 2px 0 rgba(130, 170, 225, .35), inset -2px -2px 0 rgba(30, 50, 85, .9); }
+    #term .bn-copy:active { box-shadow: inset 1px 1px 0 rgba(4, 8, 18, .95), inset -1px -1px 0 rgba(200, 225, 255, .6); }
+    #term .bn-friends { display: flex; flex-wrap: wrap; gap: 6px; color: #8fb0dc; }
+
+    #term .docwin .dtitle { font-family: "W95FA", "NeoDGM", monospace; font-size: 22px; font-weight: normal; letter-spacing: .06em; color: #eef5ff; }
+
+    /* 글 창 스크롤바: 창 버튼과 같은 각진 입체 막대 (기본 회색 스크롤바가 나오던 것 고침) */
+    #term .docwin .dtext::-webkit-scrollbar { width: 13px; }
+    #term .docwin .dtext::-webkit-scrollbar-track { background: repeating-conic-gradient(rgba(72, 104, 156, .28) 0 25%, rgba(4, 10, 22, .6) 0 50%) 0 0 / 2px 2px; box-shadow: none; }
+    #term .docwin .dtext::-webkit-scrollbar-thumb { border: 0; background: rgba(72, 104, 156, .85);
+      box-shadow: inset 1px 1px 0 rgba(200, 225, 255, .75), inset -1px -1px 0 rgba(4, 8, 18, .95), inset 2px 2px 0 rgba(130, 170, 225, .35), inset -2px -2px 0 rgba(30, 50, 85, .9); }
+    #term .docwin .dtext::-webkit-scrollbar-button:single-button { width: 13px; height: 13px; background-size: 11px; background-color: rgba(72, 104, 156, .85);
+      box-shadow: inset 1px 1px 0 rgba(200, 225, 255, .75), inset -1px -1px 0 rgba(4, 8, 18, .95), inset 2px 2px 0 rgba(130, 170, 225, .35), inset -2px -2px 0 rgba(30, 50, 85, .9); }
+
+    /* 배경음악 플레이어는 화면에 안 보이게 */
+    #bgm, iframe#bgm { position: fixed; left: -10px; top: -10px; width: 1px; height: 1px; opacity: 0; pointer-events: none; border: 0; }
+    /* 게시판 */
+    #term .board .blist { display: flex; flex-direction: column; gap: 4px; max-width: 640px; }
+    #term .board .bempty { color: #8ea6c8; }
+    #term .board .bitem { display: flex; justify-content: space-between; gap: 12px; padding: 7px 10px; border: 0; text-align: left; color: #dbe7f7; font: 13px/1.3 "NeoDGM", monospace;
+      background: rgba(72, 104, 156, .18); box-shadow: inset 1px 1px 0 rgba(200, 225, 255, .35), inset -1px -1px 0 rgba(4, 8, 18, .9); }
+    #term .board .bitem:hover { background: rgba(72, 104, 156, .38); outline: 1px dotted rgba(220, 235, 255, .8); outline-offset: -4px; }
+    #term .board .bd { flex: none; color: #8fb0dc; font: 11px/1.3 "W95FA", monospace; }
+    #term .board.is-photos .blist { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; max-width: none; }
+    #term .board.is-photos .bitem { flex-direction: column; padding: 6px; gap: 6px; }
+    #term .board.is-photos .bitem img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; background: rgba(2, 6, 14, .6); -webkit-user-drag: none; }
+    #term .board.is-photos .bitem span { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #term .postwin .pimg { display: block; max-width: 100%; max-height: 60vh; margin: 8px 0; -webkit-user-drag: none; }
+
+    /* 방명록 */
+    #term .guest { max-width: 640px; }
+    #term .gform { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+    #term .gform input, #term .gform textarea { border: 0; outline: 0; padding: 6px 8px; color: #dbe7f7; background: rgba(2, 6, 14, .75); font: 13px/1.5 "NeoDGM", monospace;
+      box-shadow: inset 1px 1px 0 rgba(4, 8, 18, .95), inset -1px -1px 0 rgba(200, 225, 255, .6), inset 2px 2px 0 rgba(30, 50, 85, .9); }
+    #term .gform input { width: min(220px, 100%); }
+    #term .gform textarea { height: 72px; resize: none; }
+    #term .gform ::placeholder { color: #5f7ca6; font-family: "W95FA", monospace; }
+    #term .grow { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    #term .gnote { color: #f1a7c1; font: 11px/1.3 "NeoDGM", monospace; }
+    #term .gok { min-width: 64px; height: 22px; border: 0; color: #fff; font: 12px/1 "W95FA", monospace; background: rgba(72, 104, 156, .5);
+      box-shadow: inset 1px 1px 0 rgba(200, 225, 255, .75), inset -1px -1px 0 rgba(4, 8, 18, .95), inset 2px 2px 0 rgba(130, 170, 225, .35), inset -2px -2px 0 rgba(30, 50, 85, .9); }
+    #term .gok:active { box-shadow: inset 1px 1px 0 rgba(4, 8, 18, .95), inset -1px -1px 0 rgba(200, 225, 255, .6); }
+    #term .glist { display: flex; flex-direction: column; gap: 6px; }
+    #term .gitem { padding: 8px 10px; background: rgba(72, 104, 156, .14); box-shadow: inset 1px 1px 0 rgba(200, 225, 255, .25), inset -1px -1px 0 rgba(4, 8, 18, .9); }
+    #term .gtop { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
+    #term .gtop b { font: 400 13px/1.2 "NeoDGM", monospace; color: #eef5ff; }
+    #term .gtop span { font: 11px/1.2 "W95FA", monospace; color: #8fb0dc; }
+    #term .gtext { font: 13px/1.6 "NeoDGM", monospace; color: #dbe7f7; white-space: pre-wrap; word-break: break-word; }
+
+    #term .gbreply { position: absolute; z-index: 7; inset: 0; margin: auto; height: max-content; width: min(360px, 90%); }
+    #term .gbreply .txt { line-height: 1.55; word-break: keep-all; overflow-wrap: break-word; }
+    /* 핸드폰: 화면 폭에 맞추고 글씨를 살짝 줄여서 한 문장이 두 줄 안에 들어가게 */
+    @media (max-width: 600px) { #term .gbreply { width: 92%; } #term .gbreply .txt { font-size: 12px; } }
+
+    /* 드물게 나오는 특별 문자: 제목줄이 은은하게 빛나요 */
+    #term .gbreply.rare .bar { background: linear-gradient(90deg, rgba(72, 104, 156, .8), rgba(150, 190, 245, .85), rgba(72, 104, 156, .8)); box-shadow: 0 0 14px rgba(150, 195, 255, .55); }
+
+    /* 휴지통: 오늘의 문자 뽑기 */
+    #term .drawpg { max-width: 640px; }
+    #term .drow { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+    #term .dbtn { min-width: 96px; height: 26px; }
+    #term .dcount { font: 11px/1 "W95FA", monospace; color: #8fb0dc; }
+    #term .dlist { display: flex; flex-direction: column; gap: 6px; }
+    #term .ditem { padding: 8px 10px; background: rgba(72, 104, 156, .14); box-shadow: inset 1px 1px 0 rgba(200, 225, 255, .25), inset -1px -1px 0 rgba(4, 8, 18, .9); animation: msgIn .45s steps(1) both; }
+    #term .ditem.rare { background: rgba(120, 165, 230, .22); box-shadow: 0 0 12px rgba(150, 195, 255, .45), inset 1px 1px 0 rgba(220, 238, 255, .6), inset -1px -1px 0 rgba(4, 8, 18, .9); }
+    #term .gtext.typing::after { content: "_"; margin-left: 1px; animation: caret 1s steps(1) infinite; }
+
+    /* 한글 단어가 중간에서 끊기지 않게 (메뉴 안 모든 글) */
+    #term .gtext, #term .dtext, #term .txt, #term .page, .msg .txt { word-break: keep-all; overflow-wrap: break-word; }
+</style>
+</head>
+<body>
+
+  <section class="hero">
+    <canvas id="stars"></canvas>
+    <div id="blackout"></div>
+
+    <div class="piece">
+      <!-- 가장 뒤층: 떠다니는 얼음 조각들 -->
+      <div class="layer" data-depth="6">
+        <img class="shard shard1" src="images/shard1.png" alt="">
+        <img class="shard shard2" src="images/shard2.png" alt="">
+        <img class="shard shard3" src="images/shard3.png" alt="">
+        <img class="shard shard4" src="images/shard4.png" alt="">
+        <img class="shard shard5" src="images/shard5.png" alt="">
+        <img class="shard shard6" src="images/shard5.png" alt="">
+      </div>
+      <!-- 얼음 결정 (아주 살짝 떠다녀요) -->
+      <!-- 반짝이가 얼음 뒤를 지날 때 그려지는 층 -->
+      <canvas id="glintsBack" class="glintcanvas"></canvas>
+      <div class="layer" data-depth="0">
+        <img class="crystal" src="images/crystal.webp" alt="">
+      </div>
+      <!-- 맨 앞층: 나머지 철선 (고정) -->
+      <div class="layer" data-depth="0">
+        <img class="wires" src="images/wires.webp" alt="">
+      </div>
+      <!-- 궤도를 도는 아주 작은 반짝이 두 개 -->
+      <canvas id="glints" class="glintcanvas"></canvas>
+    </div>
+  </section>
+
+  
+  <div id="msgs" aria-live="polite"></div>
+  <div id="term" aria-hidden="true">
+    <div class="win" role="dialog" aria-label="단말기">
+      <div class="tbar"><span></span><div class="btns">
+        <button class="btn b-min" aria-label="최소화"><svg viewBox="0 0 16 16"><path d="M3 8h10"/></svg></button>
+        <button class="btn b-max" aria-label="최대화"><svg viewBox="0 0 16 16"><rect x="3.5" y="3.5" width="9" height="9"/></svg></button>
+        <button class="btn b-close" aria-label="닫기"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+      </div></div>
+      <div class="screen">
+        <canvas class="noise"></canvas><i class="holo"></i>
+        <div class="nav">
+          <button class="go-back" aria-label="뒤로"><svg viewBox="0 0 16 16"><path d="M10 3L5 8l5 5"/></svg></button>
+          <button class="go-fwd" aria-label="앞으로"><svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></button>
+          <button class="go-home" aria-label="처음으로"><svg viewBox="0 0 16 16"><path d="M2.5 8L8 3l5.5 5M4.5 6.5V13h7V6.5"/></svg></button>
+          <div class="addr"></div>
+        </div>
+        <div class="paint" aria-hidden="true">
+          <div class="pbar"><span>orbit.bmp - Paint</span><i class="px"></i></div>
+          <div class="pmenu"><span>File</span><span>Edit</span><span>View</span><span>Image</span><span>Options</span><span>Help</span></div>
+          <div class="pbody">
+            <div class="ptools"><i class="tool"></i><i class="tool"></i><i class="tool"></i><i class="tool"></i><i class="tool"></i><i class="tool"></i><i class="tool on"></i><i class="tool"></i><i class="tool"></i><i class="tool"></i><i class="tool"></i><i class="tool"></i></div>
+            <div class="pcanvas"><img src="images/paint-art.webp" alt="" onerror="this.remove()"></div>
+          </div>
+          <div class="ppal"><b></b><i style="background:#08101f"></i><i style="background:#1e3456"></i><i style="background:#486a9c"></i><i style="background:#82aae1"></i><i style="background:#c3dcf8"></i><i style="background:#f0f8ff"></i><i style="background:#2a2f45"></i><i style="background:#5b6584"></i><i style="background:#9aa3c0"></i><i style="background:#d6dcec"></i><i style="background:#3d5f8f"></i><i style="background:#6f97cc"></i><i style="background:#a9c8ee"></i><i style="background:#e2eefb"></i></div>
+          <div class="pstatus">my, your galaxy</div>
+        </div>
+        <div class="view"></div>
+        <div class="taskbar">
+          <div class="left"><button class="start">home</button><span class="task"></span></div>
+          <div class="tray"><span class="clock"></span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <canvas id="tail"></canvas>
+  <div id="cursor"></div>
+  <div id="bgm" aria-hidden="true"></div>
+  <script src="config.js"></script>
+  <script>
+  {
+    // ===== 1. 아주 작게 반짝이는 별 =====
+    const canvas = document.getElementById("stars");
+    const ctx = canvas.getContext("2d");
+    let w, h, stars = [];
+
+    function setup() {
+      const dpr = window.devicePixelRatio || 1;
+      w = canvas.clientWidth; h = canvas.clientHeight;
+      canvas.width = w * dpr; canvas.height = h * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      stars = Array.from({ length: Math.round(w * h / 14000) }, () => ({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        r: Math.random() ** 3 * 1.1 + 0.3,
+        t: Math.random() * Math.PI * 2
+      }));
+    }
+
+    function draw(time) {
+      ctx.clearRect(0, 0, w, h);
+      for (const s of stars) {
+        const a = 0.15 + 0.45 * (0.5 + 0.5 * Math.sin(time / 1400 + s.t));
+        ctx.fillStyle = `rgba(210, 225, 245, ${a})`;
+        ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+      }
+      requestAnimationFrame(draw);
+    }
+
+    setup();
+    window.addEventListener("resize", setup);
+    requestAnimationFrame(draw);
+
+
+    // ===== 2. 마우스를 움직이면 층마다 다르게 밀려요 =====
+    const layers = document.querySelectorAll(".layer");
+    window.addEventListener("pointermove", e => {
+      const mx = e.clientX / innerWidth - 0.5;
+      const my = e.clientY / innerHeight - 0.5;
+      layers.forEach(l => {
+        const d = Number(l.dataset.depth);
+        l.style.transform = `translate(${-mx * d}px, ${-my * d}px)`;
+      });
+    });
+  }
+
+    // ===== 궤도를 도는 반짝이 두 개 =====
+    // 얼음을 비스듬히 감싸는 보이지 않는 타원 위를 천천히 돌아요
+    const gc = document.getElementById("glints");       // 얼음 앞
+    const gb = document.getElementById("glintsBack");   // 얼음 뒤
+    const gfx = gc.getContext("2d"), gbx = gb.getContext("2d");
+    let gx = gfx;
+    const ORBIT = { cx: 0.48, cy: 0.47, a: 0.40, b: 0.13, tilt: 48 * Math.PI / 180, period: 24 };
+    // 타원 둘레를 고르게 나눈 표 (끝부분에서 빨라지지 않게)
+    const LUT = [];
+    (function () {
+      let len = 0, px = ORBIT.a, py = 0;
+      for (let i = 0; i <= 720; i++) {
+        const p = i / 720 * Math.PI * 2;
+        const x = Math.cos(p) * ORBIT.a, y = Math.sin(p) * ORBIT.b;
+        len += Math.hypot(x - px, y - py); px = x; py = y;
+        LUT.push([len, p]);
+      }
+      LUT.forEach(e => e[0] /= len);
+    })();
+    function angleAt(f) {
+      let lo = 0, hi = LUT.length - 1;
+      while (hi - lo > 1) { const m = (lo + hi) >> 1; if (LUT[m][0] < f) lo = m; else hi = m; }
+      return LUT[hi][1];
+    }
+    function sizeGlints() {
+      const r = gc.getBoundingClientRect();
+      [gc, gb].forEach(cv => {
+        cv.width = r.width * devicePixelRatio;
+        cv.height = r.height * devicePixelRatio;
+      });
+    }
+    function glint(x, y, s, alpha) {
+      const g = gx.createRadialGradient(x, y, 0, x, y, s * 4);
+      g.addColorStop(0, `rgba(235, 245, 255, ${alpha})`);
+      g.addColorStop(1, "rgba(160, 200, 255, 0)");
+      gx.fillStyle = g;
+      gx.beginPath(); gx.arc(x, y, s * 4, 0, Math.PI * 2); gx.fill();
+      gx.fillStyle = `rgba(255, 255, 255, ${alpha})`;   // 작고 동그란 빛 알갱이
+      gx.beginPath(); gx.arc(x, y, s * 0.9, 0, Math.PI * 2); gx.fill();
+    }
+    // 두 빛이 합쳐진 큰 별: 또렷한 흰 심 + 푸른 속빛 + 아주 옅고 넓은 후광
+    function bigStar(x, y, s, a, gr = 1) {
+      // 넓고 옅은 후광
+      let g = gx.createRadialGradient(x, y, 0, x, y, s * 12);
+      g.addColorStop(0, `rgba(150, 195, 255, ${0.22 * a * gr})`);
+      g.addColorStop(0.4, `rgba(110, 160, 235, ${0.07 * a})`);
+      g.addColorStop(1, "rgba(90, 140, 220, 0)");
+      gx.fillStyle = g; gx.beginPath(); gx.arc(x, y, s * 12, 0, Math.PI * 2); gx.fill();
+      // 빛줄기: 진짜 별빛처럼 가는 선이 가운데서 밝고 끝으로 갈수록 사라져요 (굵은 옅은 빛 + 가는 밝은 심을 겹쳐 그림)
+      gx.save(); gx.translate(x, y); gx.globalCompositeOperation = "lighter"; gx.lineCap = "round";
+      [[0, 13, 1], [Math.PI / 2, 13, 1], [Math.PI / 4, 5.5, .6], [-Math.PI / 4, 5.5, .6]].forEach(([ang, len, str]) => {
+        gx.save(); gx.rotate(ang);
+        [[2.6, .07, .7], [1.2, .18, .85], [.45, .9, 1]].forEach(([wd, op, ln]) => {   // 바깥 번짐 → 가는 심
+          const L = s * len * gr * ln;
+          const lg = gx.createLinearGradient(-L, 0, L, 0);
+          lg.addColorStop(0, "rgba(170, 210, 255, 0)");
+          lg.addColorStop(0.3, `rgba(190, 222, 255, ${op * str * a * 0.35})`);
+          lg.addColorStop(0.5, `rgba(240, 248, 255, ${op * str * a})`);
+          lg.addColorStop(0.7, `rgba(190, 222, 255, ${op * str * a * 0.35})`);
+          lg.addColorStop(1, "rgba(170, 210, 255, 0)");
+          gx.strokeStyle = lg; gx.lineWidth = s * wd * (0.5 + 0.5 * gr) * (str < 1 ? .8 : 1);
+          gx.beginPath(); gx.moveTo(-L, 0); gx.lineTo(L, 0); gx.stroke();
+        });
+        gx.restore();
+      });
+      gx.restore();
+      // 밝은 속빛과 흰 심
+      g = gx.createRadialGradient(x, y, 0, x, y, s * 4);
+      g.addColorStop(0, `rgba(240, 248, 255, ${0.9 * a})`);
+      g.addColorStop(0.45, `rgba(170, 210, 255, ${0.3 * a})`);
+      g.addColorStop(1, "rgba(150, 195, 255, 0)");
+      gx.fillStyle = g; gx.beginPath(); gx.arc(x, y, s * 4, 0, Math.PI * 2); gx.fill();
+      g = gx.createRadialGradient(x, y, 0, x, y, s * 1.8);   // 흰 심도 가장자리가 부드럽게
+      g.addColorStop(0, `rgba(255, 255, 255, ${a})`);
+      g.addColorStop(0.5, `rgba(255, 255, 255, ${0.8 * a})`);
+      g.addColorStop(1, "rgba(220, 238, 255, 0)");
+      gx.fillStyle = g; gx.beginPath(); gx.arc(x, y, s * 1.8, 0, Math.PI * 2); gx.fill();
+    }
+    // 큰 별 뒤로 궤도를 따라 옅게 남는 빛꼬리
+    function orbitXY(f, W, H) {
+      const p = f * Math.PI * 2, ex = Math.cos(p) * ORBIT.a, ey = Math.sin(p) * ORBIT.b;
+      return [(ORBIT.cx + ex * Math.cos(ORBIT.tilt) - ey * Math.sin(ORBIT.tilt)) * W,
+              (ORBIT.cy + ex * Math.sin(ORBIT.tilt) + ey * Math.cos(ORBIT.tilt)) * H, Math.sin(p)];
+    }
+    function starTail(u, W, H, s, a, dark) {
+      const N = 60, step = 0.0018;
+      for (let i = N; i >= 1; i--) {
+        const [x, y, sn] = orbitXY(((u - i * step) % 1 + 1) % 1, W, H);
+        const k = 1 - i / N;                       // 별에 가까울수록 진하고 굵게
+        gx = (dark || sn >= 0) ? gfx : gbx;
+        const r = s * (0.2 + 0.55 * k);   // 가는 실 같은 꼬리
+        const g = gx.createRadialGradient(x, y, 0, x, y, r * 1.8);
+        g.addColorStop(0, `rgba(210, 232, 255, ${0.3 * a * k * k})`);
+        g.addColorStop(1, "rgba(150, 195, 255, 0)");
+        gx.fillStyle = g; gx.beginPath(); gx.arc(x, y, r * 1.8, 0, Math.PI * 2); gx.fill();
+      }
+    }
+    function drawGlints(now) {
+      const W = gc.width, H = gc.height;
+      gfx.clearRect(0, 0, W, H);
+      gbx.clearRect(0, 0, W, H);
+      // 한 바퀴 진행도 (암전 중엔 3배 빨라져요)
+      const dt = Math.min(0.1, (now - (drawGlints.last ?? now)) / 1000); drawGlints.last = now;
+      const fast = 1;
+      drawGlints.sp = (drawGlints.sp ?? 1) + (fast - (drawGlints.sp ?? 1)) * Math.min(1, dt * 1.5);
+      drawGlints.ph = ((drawGlints.ph ?? now / 1000 / ORBIT.period) + dt * drawGlints.sp / ORBIT.period);
+      const u = drawGlints.ph % 1;
+      // I'm here 뒤: 반대편에 있던 두 빛이 천천히 가까워져서 나란히 돌아요 (태양과 은하가 만나요)
+      // 다 만나면 하나의 큰 별이 되어 돌아요
+      let gap = 0.5, e = 0;
+      if (window.__meet) {
+        const t = Math.max(0, Math.min(1, (now - window.__meet) / 5000));
+        e = t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+        gap = 0.5 + 0.5 * e;   // 뒤에 있던 빛이 빨라져 앞의 빛을 따라잡아요
+      }
+      const dark = document.documentElement.classList.contains("dark");
+      // 다 만나면 큰 별 하나가 돼요
+      if (e >= 1 && dark) {   // 큰 별이 된 뒤 반의반 바퀴 돌고 다시 밝아져요
+        if (drawGlints.lapStart == null) drawGlints.lapStart = drawGlints.ph;
+        else if (drawGlints.ph - drawGlints.lapStart >= 0.25) document.documentElement.classList.remove("dark");
+      }
+      (e >= 1 ? [0] : [0, gap % 1]).forEach((off, k) => {
+        const p = ((u + off) % 1) * Math.PI * 2;         // 기울어진 원 궤도를 일정하게 돌기
+        const ex = Math.cos(p) * ORBIT.a, ey = Math.sin(p) * ORBIT.b;
+        const x = (ORBIT.cx + ex * Math.cos(ORBIT.tilt) - ey * Math.sin(ORBIT.tilt)) * W;
+        const y = (ORBIT.cy + ex * Math.sin(ORBIT.tilt) + ey * Math.cos(ORBIT.tilt)) * H;
+        const front = (Math.sin(p) + 1) / 2;
+        gx = (dark || Math.sin(p) >= 0) ? gfx : gbx;     // 암전 중엔 얼음이 안 보이니 늘 앞층               // 뒤쪽 반 바퀴는 얼음 뒤 층에 그리기
+        const twinkle = 0.85 + 0.15 * Math.sin(now / 400 + k * 2);
+        const sz = (1.3 + 0.5 * front) * devicePixelRatio, al = (0.55 + 0.45 * front) * twinkle;
+        if (e >= 1) {   // 합쳐지는 순간부터 빛줄기가 천천히 뻗어 나와요
+          if (drawGlints.mergeAt == null) drawGlints.mergeAt = now;
+          const g0 = Math.min(1, (now - drawGlints.mergeAt) / 1200), gr = 1 - Math.pow(1 - g0, 3);
+          starTail((u + off) % 1, W, H, sz, gr, dark);
+          gx = (dark || Math.sin(p) >= 0) ? gfx : gbx;
+          bigStar(x, y, sz * (1 + 0.25 * (1 - gr)), Math.min(1, al * 1.2), gr);
+        }
+        else glint(x, y, sz * (1 + 0.25 * e), al);   // 앞쪽에선 살짝 크고 밝게
+      });
+      requestAnimationFrame(drawGlints);
+    }
+    sizeGlints();
+    window.addEventListener("resize", sizeGlints);
+    requestAnimationFrame(drawGlints);
+
+
+    // ===== 조준선 커서: 마우스를 부드럽게 따라와요 =====
+    const cur = document.getElementById("cursor");
+    let mx = innerWidth / 2, my = innerHeight / 2, cx = mx, cy = my, rot = 0;
+    // 스크롤바 위에서는 브라우저 기본 화살표가 떠서, 그동안 우리 커서는 잠깐 숨겨요
+    const onScrollbar = e => {
+      const t = e.target;
+      if (!(t instanceof Element) || t === document.documentElement) return false;
+      const r = t.getBoundingClientRect();
+      return (t.scrollHeight > t.clientHeight && e.clientX > r.left + t.clientLeft + t.clientWidth) ||
+             (t.scrollWidth > t.clientWidth && e.clientY > r.top + t.clientTop + t.clientHeight);
+    };
+    let barDrag = false;
+    addEventListener("pointerdown", e => { barDrag = onScrollbar(e); cur.classList.toggle("onbar", barDrag); }, true);
+    addEventListener("pointerup", () => { barDrag = false; }, true);
+    addEventListener("pointermove", e => { mx = e.clientX; my = e.clientY; cur.classList.add("on"); if (!barDrag) cur.classList.toggle("onbar", onScrollbar(e)); });
+    document.addEventListener("pointerleave", () => cur.classList.remove("on"));
+    // 커서 뒤를 따라오는 빛 꼬리 (멈추면 꼬리도 짧아져요)
+    const tl = document.getElementById("tail"), tg = tl.getContext("2d");
+    function sizeTail() { tl.width = innerWidth * devicePixelRatio; tl.height = innerHeight * devicePixelRatio; }
+    sizeTail(); addEventListener("resize", sizeTail);
+    // 커서 꼬리: 마디마디 그리지 않고 부드러운 한 줄기 띠로 그려서 지글거리지 않게
+    function drawTail(d) {
+      const p = [pts[0]];
+      for (const q of pts) { const l = p[p.length - 1]; if (Math.hypot(q[0] - l[0], q[1] - l[1]) > 1.5) p.push(q); }
+      if (p.length < 3) return;
+      // 살짝 부드럽게 다듬기
+      const sm = p.map((q, i) => i === 0 || i === p.length - 1 ? q :
+        [(p[i - 1][0] + q[0] * 2 + p[i + 1][0]) / 4, (p[i - 1][1] + q[1] * 2 + p[i + 1][1]) / 4]);
+      const L = [], R = [], n = sm.length;
+      for (let i = 0; i < n; i++) {
+        const a = sm[Math.max(0, i - 1)], b = sm[Math.min(n - 1, i + 1)];
+        let dx = b[0] - a[0], dy = b[1] - a[1]; const len = Math.hypot(dx, dy) || 1; dx /= len; dy /= len;
+        const w = 2.6 * (1 - i / (n - 1)) * d;           // 머리 쪽 굵고 끝으로 갈수록 가늘게
+        L.push([sm[i][0] * d - dy * w, sm[i][1] * d + dx * w]);
+        R.push([sm[i][0] * d + dy * w, sm[i][1] * d - dx * w]);
+      }
+      const g = tg.createLinearGradient(sm[0][0] * d, sm[0][1] * d, sm[n - 1][0] * d, sm[n - 1][1] * d);
+      g.addColorStop(0, "rgba(170, 212, 255, .5)");
+      g.addColorStop(1, "rgba(160, 205, 255, 0)");
+      tg.fillStyle = g;
+      tg.shadowColor = "rgba(140, 190, 255, .7)"; tg.shadowBlur = 8 * d;
+      tg.beginPath(); tg.moveTo(L[0][0], L[0][1]);
+      for (let i = 1; i < n; i++) tg.lineTo(L[i][0], L[i][1]);
+      for (let i = n - 1; i >= 0; i--) tg.lineTo(R[i][0], R[i][1]);
+      tg.closePath(); tg.fill();
+      tg.shadowBlur = 0;
+    }
+    const pts = [];
+    (function follow() {
+      cx += (mx - cx) * 0.35; cy += (my - cy) * 0.35;
+      cur.style.transform = `translate(${cx}px, ${cy}px)`;
+      pts.unshift([cx, cy]); if (pts.length > 30) pts.pop();
+      const d = devicePixelRatio;
+      tg.clearRect(0, 0, tl.width, tl.height);
+      if (cur.classList.contains("on") && !cur.classList.contains("onbar")) drawTail(d);
+      requestAnimationFrame(follow);
+    })();
+
+    // ===== 얼음 위에서는 다른 커서, 누르는 순간엔 또 다른 커서 =====
+    const crystal = document.querySelector(".piece img.crystal");
+    const hit = document.createElement("canvas"), hx = hit.getContext("2d", { willReadFrequently: true });
+    crystal.decode ? crystal.decode().then(prepHit).catch(prepHit) : crystal.addEventListener("load", prepHit);
+    function prepHit() { hit.width = 256; hit.height = 256; hx.drawImage(crystal, 0, 0, 256, 256); }
+    function overIce(x, y) {
+      const r = crystal.getBoundingClientRect();
+      if (x < r.left || x > r.right || y < r.top || y > r.bottom || !hit.width) return false;
+      const px = Math.floor((x - r.left) / r.width * 256), py = Math.floor((y - r.top) / r.height * 256);
+      return hx.getImageData(px, py, 1, 1).data[3] > 60;
+    }
+    const term = document.getElementById("term");
+    addEventListener("pointermove", e => {
+      const onBtn = !!e.target.closest?.("#term .lockbox button, #term .btn, #term .start, #term .nav button:not(:disabled), #term .icon, #term .bitem, #term .gok, .msg button");
+      cur.classList.toggle("hover", onBtn || (!term.classList.contains("open") && overIce(e.clientX, e.clientY)));
+    });
+
+    // ===== 얼음을 누르면 단말기 창이 떠요 =====
+    function openTerm()  { term.classList.add("open"); term.setAttribute("aria-hidden", "false"); }
+    window.openTerm = openTerm;   // 이은하 창의 Yes에서도 열 수 있게
+    // 끌 때: 잠깐 지지직하다가 옛날 모니터 꺼지듯 가로줄로 접혀 사라져요 (에러창과 같은 효과)
+    function closeTerm() {
+      if (!term.classList.contains("open") || term.classList.contains("closing")) return;
+      term.classList.add("closing");
+      setTimeout(() => {
+        term.querySelector(".win").style.translate = "";
+        term.classList.remove("open", "max", "closing"); term.setAttribute("aria-hidden", "true");
+        term.querySelectorAll(".docwin").forEach(w => w.remove()); term.classList.remove("doc-open");
+      }, 620);
+    }
+    addEventListener("click", e => {
+      if (!term.classList.contains("open") && !e.target.closest(".msg") && overIce(e.clientX, e.clientY)) openTerm();
+    });
+    // 노이즈: 창이 열려 있을 때만 1초에 15번쯤 새로 그려요
+    (function () {
+      const c = term.querySelector(".noise"), g = c.getContext("2d");
+      c.width = 240; c.height = 140;
+      const img = g.createImageData(c.width, c.height);
+      let last = 0;
+      (function tick(t) {
+        if (term.classList.contains("open") && t - last > 66) {
+          last = t;
+          for (let i = 0; i < img.data.length; i += 4) {
+            const v = Math.random() * 255;
+            img.data[i] = v * .7; img.data[i + 1] = v * .85; img.data[i + 2] = v; img.data[i + 3] = 255;
+          }
+          g.putImageData(img, 0, 0);
+        }
+        requestAnimationFrame(tick);
+      })(0);
+    })();
+    // ===== 창 안 탐색: 아이콘을 누르면 페이지로, 뒤로/앞으로/처음으로 =====
+    const ICON = {
+      folder:  '<path d="M3 10h11l3 3h20v22H3z"/>',
+      profile: '<circle cx="20" cy="14" r="6"/><path d="M8 34c1.5-7 6.5-10 12-10s10.5 3 12 10"/>',
+      link:    '<circle cx="11" cy="20" r="6"/><circle cx="29" cy="20" r="6"/><path d="M17 20h6"/>',
+      time:    '<path d="M6 20h28"/><path d="M10 16v8M20 14v12M30 16v8"/>',
+      music:   '<path d="M15 29V9l16-3v19"/><circle cx="11" cy="29" r="4"/><circle cx="27" cy="25" r="4"/>',
+      image:   '<rect x="5" y="8" width="30" height="24"/><path d="M5 27l9-8 7 6 5-4 9 7"/><circle cx="27" cy="15" r="2.5"/>',
+      text:    '<path d="M9 5h16l6 6v24H9z"/><path d="M25 5v6h6M14 17h12M14 22h12M14 27h8"/>',
+      book:    '<path d="M6 8h12c1.5 0 2 1 2 2v23c0-1-.5-2-2-2H6zM34 8H22c-1.5 0-2 1-2 2v23c0-1 .5-2 2-2h12z"/>',
+      lock:    '<path d="M3 10h11l3 3h20v22H3z"/><rect x="14" y="21" width="12" height="9"/><path d="M16.5 21v-3a3.5 3.5 0 0 1 7 0v3"/>',
+      trash:   '<path d="M7 10h26M16 10V6h8v4M10 10l2 25h16l2-25M16 16v13M20 16v13M24 16v13"/>'
+    };
+    const PAGES = {
+      home:     { title: "Desktop", icons: ["profile", "photos", "guestbook", "messages", "care", "writing", "banner", "trash"] },
+      profile:  { title: "Profile", icon: "profile", px: "profile" },
+      photos:   { title: "Photos", icon: "image", px: "photos", board: "사진 백업" },
+      writing:  { title: "Writing", icon: "text", px: "floppy", board: "글 백업" },
+      vault:    { title: "Vault", icon: "lock", px: "vault" },
+      trash:    { title: "Trash", icon: "trash", px: "trash" },
+      messages: { title: "Messages", icon: "text", px: "messages", draw: true },
+      guestbook:{ title: "Guestbook", icon: "book", px: "book", guest: true },
+      banner:   { title: "Banner", icon: "book", px: "banner" },
+      care:     { title: "List", icon: "text", px: "care" }
+    };
+    const view = term.querySelector(".view"), addr = term.querySelector(".addr");
+    let hist = ["home"], at = 0;
+    function trail(id) {
+      const parts = [];
+      for (let p = id; p && p !== "home"; p = PAGES[p].parent) parts.unshift(PAGES[p].title);
+      return ["Perihelion.our_orbit", ...parts];
+    }
+    function render() {
+      const id = hist[at], pg = PAGES[id];
+      addr.innerHTML = "";
+      trail(id).forEach((t, i) => {
+        if (i) { const b = document.createElement("b"); b.textContent = "/"; addr.appendChild(b); }
+        addr.appendChild(document.createTextNode(t));
+      });
+      view.innerHTML = "";
+      term.querySelectorAll(".docwin").forEach(w => w.remove()); term.classList.remove("doc-open");
+      term.classList.toggle("at-home", id === "home");
+      // 페이지에 들어가면 작업표시줄에 그 페이지 아이콘이 열린 창처럼 떠요
+      const tk = term.querySelector(".taskbar .task");
+      tk.innerHTML = pg.px ? `<img src="images/icon-${pg.px}.webp?v=3" alt="">` : "";
+      tk.append(pg.title);
+      if (pg.icons) {
+        const box = document.createElement("div");
+        box.className = "icons";
+        pg.icons.forEach(k => {
+          const it = PAGES[k], b = document.createElement("button");
+          b.className = "icon btn-like" + (k === "trash" ? " corner" : "");   // 휴지통은 오른쪽 아래 구석에
+          // 픽셀 아이콘만 보이고 글자는 없어요 (이름은 마우스를 올리면 떠요)
+          b.innerHTML = it.px ? `<img class="pxi" src="images/icon-${it.px}-px.webp?v=4" alt="">` : `<svg viewBox="0 0 40 40">${ICON[it.icon]}</svg>`;   // 글자 없이 아이콘만 (이름은 마우스를 올리면 떠요)
+          b.setAttribute("aria-label", it.title);   // 이름은 화면에 안 떠요
+          const open = () => LOCKED.includes(k) && !vaultOpen ? askVault(k) : DOCS[k] !== undefined ? openDoc(k) : go(k);   // 보관함은 비밀번호부터, 글 창이 있는 메뉴는 새 창으로
+          b.onclick = open;   // 한 번 누르면 열려요
+          b.onkeydown = e => { if (e.key === "Enter") open(); };
+          box.appendChild(b);
+        });
+        view.appendChild(box);
+      } else if (pg.board) {
+        renderBoard(id, pg);
+      } else if (pg.guest) {
+        renderGuestbook(id, pg);
+      } else if (pg.draw) {
+        renderDraw(id, pg);
+      } else {
+        const d = document.createElement("div");
+        d.className = "page";
+        d.innerHTML = "<h2></h2><p>Coming soon.</p>";
+        d.querySelector("h2").textContent = pg.title;
+        view.appendChild(d);
+      }
+      view.classList.remove("enter"); void view.offsetWidth; view.classList.add("enter");
+      term.querySelector(".go-back").disabled = at === 0;
+      term.querySelector(".go-fwd").disabled = at === hist.length - 1;
+    }
+    // ===== 보관함 비밀번호: 에러창과 같은 작은 창이 떠요 =====
+    // (방문자 체험용 잠금이에요. 진짜 비공개 글은 관리자 페이지의 비공개 설정으로 지켜요)
+    const VAULT_HASH = "7b55daf9dfc6646eba69ef4d431a20c58ee679c47e291076e460a8ab48af4889";
+    let vaultOpen = false, vaultCode = "";
+    async function sha(t) {
+      const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t));
+      return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
+    }
+    // 새 글 창에 들어갈 내용 (나중에 직접 채우면 돼요)
+    const DOCS = {
+      profile: "ARCH SANTA\n\n20 ↑ 여성\n근친DV 등 비윤리적 소재 多\nONLY 동담불가 1T1D 유지\n누수짤뽑사담찍먹 위주",
+      banner: "",
+      care: "list\n\n@CherryMango 신드롬, 해일\n@DOGPIG 오닉스\n@Newcntry 비나\n@kit 임찬희\n@toyoman 이브\n@Babumerong 빈센트 그레이브스, 에이펙스\n@sensflora 서단결\n@MeomMeo 하카미아"
+    };
+    // 배너 교환 창: 우리 배너 + 퍼가는 코드 + 교환한 배너 자리
+    const BANNER_CODE = '<a href="https://xn--og5bn8ao0p.net" target="_blank"><img src="https://xn--og5bn8ao0p.net/images/banner.png" alt="Perihelion.our_orbit"></a>';
+    function bannerHTML(t) {
+      t.innerHTML = `<div class="bn-sec">our banner</div>
+        <div class="bn-ours"><img src="images/banner.png" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'banner'}))"></div>
+        <div class="bn-sec">code</div>
+        <div class="bn-code"><textarea readonly spellcheck="false"></textarea><button class="bn-copy"><span>Copy</span></button></div>
+        <div class="bn-sec">friends</div>
+        <div class="bn-friends"><span>No banners yet.</span></div>`;
+      const ta = t.querySelector("textarea"); ta.value = BANNER_CODE;
+      const cp = t.querySelector(".bn-copy");
+      cp.onclick = () => { navigator.clipboard?.writeText(BANNER_CODE).then(() => { cp.firstChild.textContent = "Copied"; setTimeout(() => cp.firstChild.textContent = "Copy", 1200); }); };
+    }
+    function openDoc(k) {
+      term.querySelectorAll(".docwin").forEach(w => w.remove());
+      const pg = PAGES[k], d = document.createElement("div");
+      d.className = "msg show docwin";
+      d.innerHTML = `<div class="bar"><span></span><button class="x" aria-label="닫기"><svg viewBox="0 0 10 10"><path d="M1 1l8 8M9 1l-8 8"/></svg></button></div>
+        <div class="pmenu"><span>File</span><span>Edit</span><span>Search</span><span>Help</span></div>
+        <div class="dtext"></div>`;
+      d.querySelector(".bar span").textContent = k === "banner" ? "banner.htm - Notepad" : (k === "care" ? "list" : k) + ".txt - Notepad";
+      const t = d.querySelector(".dtext");
+      if (k === "banner") { d.classList.add("bannerwin"); bannerHTML(t); }
+      else {
+        const [first, ...rest] = DOCS[k].split("\n");
+        const h = document.createElement("b"); h.className = "dtitle"; h.textContent = first;   // 첫 줄은 크게
+        t.append(h, rest.length ? "\n" + rest.join("\n") : "");
+        const c = document.createElement("span"); c.className = "caret"; c.textContent = "_"; t.appendChild(c);
+      }
+      term.querySelector(".screen").appendChild(d);
+      term.classList.add("doc-open");
+      const tk = term.querySelector(".taskbar .task");
+      tk.innerHTML = `<img src="images/icon-${pg.px}.webp?v=3" alt="">`; tk.append(pg.title);
+      d.querySelector(".x").onclick = () => {
+        d.classList.add("out");
+        setTimeout(() => { d.remove(); term.classList.remove("doc-open"); }, 650);
+      };
+    }
+
+    // ===== 게시판 (Photos / Writing): 관리자 페이지에서 쓴 글을 비밀번호로 받아와요 =====
+    let sbClient = null, vaultPosts = null;
+    async function getSb() {
+      const cfg = window.SITE_CONFIG;
+      if (!cfg || !/^https:\/\//.test(cfg.SUPABASE_URL)) return null;   // 아직 연결 전
+      if (!sbClient) {
+        const { createClient } = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm");
+        sbClient = createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
+      }
+      return sbClient;
+    }
+    function lockedImg(path) {
+      const cfg = window.SITE_CONFIG;
+      if (!path || !path.startsWith("locked/")) return "";
+      return cfg.SUPABASE_URL.replace(/\/$/, "") + "/storage/v1/object/public/locked/" + path.slice(7);
+    }
+    async function loadVault() {
+      if (vaultPosts) return vaultPosts;
+      const sb = await getSb();
+      if (!sb) return [];
+      const { data, error } = await sb.rpc("open_vault", { code: vaultCode });
+      vaultPosts = error ? [] : (data || []);
+      return vaultPosts;
+    }
+    async function renderBoard(id, pg) {
+      const d = document.createElement("div");
+      d.className = "page board " + (id === "photos" ? "is-photos" : "is-writing");
+      d.innerHTML = `<h2></h2><div class="blist"><p class="bempty">Loading...</p></div>`;
+      d.querySelector("h2").textContent = pg.title;
+      view.appendChild(d);
+      const posts = (await loadVault()).filter(p => p.category === pg.board);
+      if (hist[at] !== id) return;   // 그사이 다른 곳으로 갔으면 그만
+      const list = d.querySelector(".blist");
+      list.innerHTML = "";
+      if (!posts.length) { list.innerHTML = '<p class="bempty">No posts yet.</p>'; return; }
+      posts.forEach(p => {
+        const b = document.createElement("button");
+        b.className = "bitem";
+        const date = new Date(p.created_at).toLocaleDateString("ko-KR", { year: "2-digit", month: "2-digit", day: "2-digit" });
+        if (id === "photos") {
+          const img = document.createElement("img"); img.alt = ""; img.src = lockedImg(p.image_path); img.draggable = false;
+          const cap = document.createElement("span"); cap.textContent = p.title || "untitled";
+          b.append(img, cap);
+        } else {
+          const t = document.createElement("span"); t.className = "bt"; t.textContent = p.title || "untitled";
+          const m = document.createElement("span"); m.className = "bd"; m.textContent = date;
+          b.append(t, m);
+        }
+        b.onclick = () => openPost(p, id);
+        list.appendChild(b);
+      });
+    }
+    function openPost(p, id) {
+      term.querySelectorAll(".docwin").forEach(w => w.remove());
+      const d = document.createElement("div");
+      d.className = "msg show docwin postwin";
+      d.innerHTML = `<div class="bar"><span></span><button class="x" aria-label="닫기"><svg viewBox="0 0 10 10"><path d="M1 1l8 8M9 1l-8 8"/></svg></button></div>
+        <div class="pmenu"><span>File</span><span>Edit</span><span>Search</span><span>Help</span></div>
+        <div class="dtext"></div>`;
+      d.querySelector(".bar span").textContent = (p.title || "untitled") + (id === "photos" ? ".bmp" : ".txt") + " - Notepad";
+      const t = d.querySelector(".dtext");
+      const h = document.createElement("b"); h.className = "dtitle"; h.textContent = p.title || "untitled";
+      t.append(h, "\n");
+      const src = lockedImg(p.image_path);
+      if (src) { const img = document.createElement("img"); img.className = "pimg"; img.alt = ""; img.src = src; img.draggable = false; t.append(img, "\n"); }
+      t.append(p.body || "");
+      term.querySelector(".screen").appendChild(d);
+      d.querySelector(".x").onclick = () => { d.classList.add("out"); setTimeout(() => d.remove(), 650); };
+    }
+
+    // ===== 배경음악: AAAMYYY - Savior (feat. MONJOE) =====
+    // 브라우저가 첫 클릭 전에는 소리를 막아서, 화면을 처음 누르는 순간 저절로 시작돼요
+    {
+      const VIDEO = "VJJWsBWv8rs";
+      let player = null, wantPlay = true;   // 에러창이 뜰 때 같이 시작해봐요 (브라우저가 막으면 첫 클릭 때 시작)
+      window.onYouTubeIframeAPIReady = () => {
+        player = new YT.Player("bgm", {
+          width: 1, height: 1, videoId: VIDEO,
+          playerVars: { autoplay: 0, controls: 0, loop: 1, playlist: VIDEO, playsinline: 1, disablekb: 1 },
+          events: { onReady: e => { e.target.setVolume(35); if (wantPlay) e.target.playVideo(); } }
+        });
+      };
+      const tag = document.createElement("script"); tag.src = "https://www.youtube.com/iframe_api"; document.head.appendChild(tag);
+      const start = () => {
+        wantPlay = true;
+        if (player && player.playVideo && player.getPlayerState() !== 1) player.playVideo();
+        removeEventListener("pointerdown", start, true); removeEventListener("keydown", start, true);
+      };
+      addEventListener("pointerdown", start, true); addEventListener("keydown", start, true);
+    }
+
+
+    // 방명록을 남길 때마다 한 문장이 랜덤으로 작은 창에 떠요 (창 제목 = 말한 사람 T/E, 사용자 대사)
+    const GB_REPLIES = [["SANTA", "야, 허락도 없이 남의 구역에 흔적을 남기네."], ["SANTA", "하, 글씨 꼬라지 하고는."], ["ELISE", "방문 기록 확인했습니다."], ["ELISE", "ARCH 보안 규정에 어긋나는 불순한 내용은 삭제될 수 있으니 주의해 주세요."], ["ELISE", "...오빠가 하는 말은 전부 무시하셔도 됩니다."]];
+    let gbLast = -1;
+    // 휴지통 = 오늘의 문자 뽑기: 누를 때마다 T나 E의 문자가 하나 와요 (드물게 특별 문자)
+    // Messages 전용 문자 (방명록 대사와 별개, 사용자 대사)
+    const DRAW_MSGS = [["SANTA", "이거 뽑은 놈, 오늘 하루도 얼어 죽지 말고 적당히 살아남아라."], ["SANTA", "야, 이딴 버튼 누를 시간 있으면 가서 마시멜로 듬뿍 띄운 핫초코나 사 와. 3분 준다, 뛰어."], ["SANTA", "춥고 짜증 나니까 건드리지 마."], ["SANTA", "아크 구내식당에 마시멜로 재고 떨어졌다는 소문 사실이냐? 당장 보급팀 털어서 내 집무실로 세 박스 올려보내. 안 그러면 오늘 아이기스 식수대 전부 슬러시로 만들어버린다."], ["SANTA", "...야. 너 아까부터 몇 번째 뽑아대는 거야? 내 동생이 보낸 문자 보려고 지금 계속 누르는 거 다 안다. 한 번만 더 이은하 사생활 훔쳐보면 네놈 스마트폰 배터리부터 영하 200도로 얼려 버릴 줄 알아."], ["ELISE", "발신자 코드 확인, S급 가이드 엘리스입니다. 오늘의 가이딩 권장 수치 및 컨디션 체크를 잊지 마세요."], ["ELISE", "하모니 부서에서 알립니다. 현장 투입 시 센티넬과의 거리 유지 및 파장 동기화율을 수시로 점검하세요."], ["ELISE", "군주님의 무례한 문자는 무시해 주세요. ARCH 내부 규정에 따라 외부인에게 사적인 심부름을 시키는 행위는 금지되어 있습니다."], ["ELISE", "수신자 확인 요망. 본 메시지는 ARCH 하모니 부서의 보안 통신망을 통해 발송되었습니다. 오늘 하루도 규정과 원칙을 준수하며 무사히 보내시길 바랍니다."], ["ELISE", "오늘 하루도 수고 많으셨습니다. 센티넬들이란 참 손이 많이 가고 피곤한 족속들이지만, 그래도 가끔은... 아주 가끔은 따뜻한 구석이 있더라고요. 당신도 오늘 밤은 소중한 가족과 함께 푹 쉬시길 바랄게요."], ["SANTA", "거기 너. 오늘 날씨가 좀 춥지 않냐? 난 존나 추운데. 네가 가서 내 동생한테 '오빠가 추워서 죽으려고 한다'고 전해라."], ["ELISE", "군주님의 단말기는 회수했습니다. 소란을 피워 죄송합니다."]];
+    let drawLast = -1;
+    function drawMsg() {
+      const k = Math.floor(Math.random() * DRAW_MSGS.length);   // 모두 같은 확률
+      return [...DRAW_MSGS[k], false];
+    }
+    // 휴지통 페이지: Receive를 누를 때마다 문자가 한 통씩 와서 위에 쌓여요
+    function renderDraw(id, pg) {
+      const d = document.createElement("div");
+      d.className = "page drawpg";
+      d.innerHTML = `<h2></h2>
+        <div class="drow"><button class="gok dbtn"><span>Receive</span></button><span class="dcount">0 messages</span></div>
+        <div class="dlist"><p class="bempty">No new messages.</p></div>`;
+      d.querySelector("h2").textContent = pg.title;
+      view.appendChild(d);
+      const list = d.querySelector(".dlist"), cnt = d.querySelector(".dcount"), btn = d.querySelector(".dbtn");
+      let n = 0, busy = false;
+      btn.onclick = () => {
+        if (busy) return;
+        busy = true;
+        if (!n) list.innerHTML = "";
+        const [who, m, rare] = drawMsg();
+        const it = document.createElement("div"); it.className = "ditem" + (rare ? " rare" : "");
+        const top = document.createElement("div"); top.className = "gtop";
+        const w = document.createElement("b"); w.textContent = "FROM: " + who;
+        const t = document.createElement("span"); t.textContent = new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+        top.append(w, t);
+        const txt = document.createElement("div"); txt.className = "gtext typing";
+        it.append(top, txt); list.prepend(it);
+        cnt.textContent = ++n + (n === 1 ? " message" : " messages");
+        let i = 0;
+        const tick = () => { if (!it.isConnected) return; txt.textContent = m.slice(0, ++i); if (i < m.length) setTimeout(tick, 40); else { txt.classList.remove("typing"); busy = false; } };
+        setTimeout(tick, 200);
+      };
+    }
+    function gbReply() {
+      let k; do { k = Math.floor(Math.random() * GB_REPLIES.length); } while (k === gbLast && GB_REPLIES.length > 1);
+      gbLast = k;
+      popMsg(...GB_REPLIES[k]);
+    }
+    function popMsg(who, m, rare) {
+      term.querySelectorAll(".gbreply").forEach(w => w.remove());
+      const d = document.createElement("div");
+      d.className = "msg show gbreply" + (rare ? " rare" : "");
+      d.innerHTML = `<div class="bar"><span></span><button class="x" aria-label="닫기"><svg viewBox="0 0 10 10"><path d="M1 1l8 8M9 1l-8 8"/></svg></button></div>
+        <div class="body"><div class="txt typing"></div></div>
+        <div class="row"><button class="def"><span>OK</span></button></div>`;
+      d.querySelector(".bar span").textContent = who;
+      term.querySelector(".screen").appendChild(d);
+      const txt = d.querySelector(".txt");
+      let i = 0;
+      const tick = () => { if (!d.isConnected) return; txt.textContent = m.slice(0, ++i); if (i < m.length) setTimeout(tick, 45); else txt.classList.remove("typing"); };
+      setTimeout(tick, 300);
+      const shut = () => { d.classList.add("out"); setTimeout(() => d.remove(), 650); };
+      d.querySelector(".x").onclick = shut; d.querySelector(".def").onclick = shut;
+    }
+    // ===== 방명록: 이름 + 글을 남기면 바로 아래에 쌓여요 =====
+    async function renderGuestbook(id, pg) {
+      const d = document.createElement("div");
+      d.className = "page guest";
+      d.innerHTML = `<h2></h2>
+        <div class="gform">
+          <input class="gname" maxlength="20" placeholder="name" spellcheck="false" aria-label="이름">
+          <textarea class="gmsg" maxlength="500" placeholder="message" aria-label="방명록"></textarea>
+          <div class="grow"><span class="gnote"></span><button class="gok"><span>OK</span></button></div>
+        </div>
+        <div class="glist"><p class="bempty">Loading...</p></div>`;
+      d.querySelector("h2").textContent = pg.title;
+      view.appendChild(d);
+      const list = d.querySelector(".glist"), note = d.querySelector(".gnote");
+      const nameIn = d.querySelector(".gname"), msgIn = d.querySelector(".gmsg");
+      async function load() {
+        const sb = await getSb();
+        if (!sb) { list.innerHTML = '<p class="bempty">No messages yet.</p>'; return; }
+        const { data, error } = await sb.from("guestbook").select("name,message,created_at").order("created_at", { ascending: false }).limit(100);
+        if (hist[at] !== id) return;
+        list.innerHTML = "";
+        if (error || !data.length) { list.innerHTML = '<p class="bempty">No messages yet.</p>'; return; }
+        data.forEach(g => {
+          const it = document.createElement("div"); it.className = "gitem";
+          const top = document.createElement("div"); top.className = "gtop";
+          const n = document.createElement("b"); n.textContent = g.name;
+          const t = document.createElement("span"); t.textContent = new Date(g.created_at).toLocaleDateString("ko-KR", { year: "2-digit", month: "2-digit", day: "2-digit" });
+          top.append(n, t);
+          const m = document.createElement("div"); m.className = "gtext"; m.textContent = g.message;
+          it.append(top, m); list.appendChild(it);
+        });
+      }
+      d.querySelector(".gok").onclick = async () => {
+        const name = nameIn.value.trim(), message = msgIn.value.trim();
+        if (!name || !message) { note.textContent = "이름과 글을 모두 적어주세요."; return; }
+        const sb = await getSb();
+        if (!sb) { note.textContent = "미리보기라 저장은 안 돼요."; gbReply(); return; }
+        note.textContent = "...";
+        const { error } = await sb.from("guestbook").insert({ name, message });
+        if (error) { note.textContent = "남기지 못했어요. 잠시 뒤에 다시 해주세요."; return; }
+        note.textContent = ""; msgIn.value = "";
+        load(); gbReply();
+      };
+      load();
+    }
+    const LOCKED = ["photos", "writing"];   // 비밀번호가 있어야 열리는 메뉴
+    function askVault(target) {
+      if (term.querySelector(".lockbox")) return;
+      const d = document.createElement("div");
+      d.className = "msg show lockbox";
+      d.innerHTML = `<div class="bar"><span>${PAGES[target].title}</span><button class="x" aria-label="닫기"><svg viewBox="0 0 10 10"><path d="M1 1l8 8M9 1l-8 8"/></svg></button></div>
+        <div class="body"><img class="lockico" src="images/icon-${PAGES[target].px}-px.webp?v=4" alt=""><div class="txt">Enter password.</div></div>
+        <div class="pw"><input type="password" autocomplete="off" spellcheck="false" aria-label="비밀번호"></div>
+        <div class="row"><button class="def"><span>OK</span></button><button><span>Cancel</span></button></div>`;
+      term.querySelector(".screen").appendChild(d);
+      const inp = d.querySelector("input"), txt = d.querySelector(".txt");
+      const shut = () => { d.classList.add("out"); setTimeout(() => d.remove(), 650); };
+      const tryIt = async () => {
+        if (await sha(inp.value.trim()) === VAULT_HASH) { vaultOpen = true; vaultCode = inp.value.trim(); shut(); setTimeout(() => go(target), 500); return; }
+        txt.textContent = "ACCESS DENIED"; d.classList.remove("denied"); void d.offsetWidth; d.classList.add("denied");
+        inp.value = ""; inp.focus();
+        setTimeout(() => { if (d.isConnected) txt.textContent = "Enter password."; }, 1400);
+      };
+      d.querySelector(".row .def").onclick = tryIt;
+      d.querySelector(".row button:not(.def)").onclick = shut;
+      d.querySelector(".bar .x").onclick = shut;
+      inp.onkeydown = e => { e.stopPropagation(); if (e.key === "Enter") tryIt(); if (e.key === "Escape") shut(); };
+      setTimeout(() => inp.focus(), 50);
+    }
+    function go(id) { hist = hist.slice(0, at + 1); hist.push(id); at++; render(); }
+    term.querySelector(".go-back").onclick = () => { if (at > 0) { at--; render(); } };
+    term.querySelector(".go-fwd").onclick = () => { if (at < hist.length - 1) { at++; render(); } };
+    term.querySelector(".go-home").onclick = () => { if (hist[at] !== "home") go("home"); };
+    term.querySelector(".start").onclick = () => { if (hist[at] !== "home") go("home"); };
+    // 작업표시줄 시계
+    (function clock() {
+      const t = new Date(), el = term.querySelector(".clock");
+      el.textContent = `${t.getHours() < 12 ? "AM" : "PM"} ${(t.getHours() % 12) || 12}:${String(t.getMinutes()).padStart(2, "0")}`;
+      setTimeout(clock, (60 - t.getSeconds()) * 1000);
+    })();
+    render();
+
+    term.querySelector(".b-close").onclick = closeTerm;
+    term.querySelector(".b-min").onclick = closeTerm;
+    term.querySelector(".b-max").onclick = () => term.classList.toggle("max");
+    term.addEventListener("click", e => { if (e.target === term) closeTerm(); });   // 창 바깥을 누르면 닫혀요
+    addEventListener("keydown", e => { if (e.key === "Escape") closeTerm(); });
+    // ===== 첫 화면 문자 창: 하나씩 떠서 계단처럼 쌓여요 =====
+    // 문자 내용은 여기서 바꾸면 돼요 (제목, 내용, 버튼 이름)
+    const MESSAGES = [
+      { title: "Error", text: "깨어났다. 살아있다.", btn: "Ignore" },
+      { title: "Error", text: "깨어났다. 살아있다.", btn: "Ignore" },
+      { title: "Error", text: "깨어났다. 살아있다.", btn: "Ignore" },
+      { title: "Error", text: "깨어났다. 살아있다.", btn: "Ignore" },
+      { title: "Error", text: "깨어났다. 살아있다.", btn: "Ignore" },
+      { title: "Error", text: "깨어났다. 살아있다.", btn: "Ignore" }
+    ];
+    // Help를 누르면 대신 뜨는 메시지 (글은 여기서 바꾸면 돼요)
+    // 폰에서는 창을 조금 작게, 개수도 줄여요
+    const SMALL = matchMedia("(max-width: 600px)").matches;
+    const MSG_W = () => SMALL ? Math.min(196, innerWidth * .56) : 240;
+    if (SMALL) MESSAGES.length = 4;
+    // Help 창 두 개에 모두 Yes를 누르면 뜨는 답장
+    const REPLY_MESSAGES = [
+      { title: "Error", text: "어디야.", btns: [] },                          // 버튼 없음: 다 찍히면 다음 창이 떠요
+      { title: "Error", text: "당장 갈게.", btns: ["I'm here", "Don't come"],
+        refuse: ["싫어.", "늦었어.", "찾았다."] }   // Don't come을 누를 때마다 차례로 바뀌어요  // Don't come은 안 먹혀요
+    ];
+    const HELP_MESSAGES = [
+      { title: "Error", text: "이은하." },
+      { title: "Error", text: "정말 너야?" }
+    ];
+    (function () {
+      const box = document.getElementById("msgs");
+      // 비뚤배뚤하게 놓일 자리(오른쪽·아래에서 떨어진 거리)와 뜨는 시각(ms)
+      const RANDOM = true;   // false로 바꾸면 오른쪽 아래 비뚤배뚤 배치로 돌아가요
+      let t = 1100;
+      const SPOTS = [ [118, 4, 1400], [52, 58, 1700], [150, 44, 2300], [8, 76, 2500] ];
+      let top = 10;
+      // 맨 앞 창만 제목줄이 파랗게 켜지고, 뒤에 깔린 창은 흐린 회색빛 (윈도우의 비활성 창처럼)
+      function focusMsg(w) { box.querySelectorAll(".msg.active").forEach(o => o.classList.remove("active")); w.classList.add("active"); }
+      function make(m, sp, isHelp, onDone, group) {
+        const w = document.createElement("div");
+        w.className = "msg";
+        w.style.left = sp[0] + "px"; w.style.top = sp[1] + "px"; w.style.right = "auto"; w.style.bottom = "auto";
+        w.style.zIndex = ++top;
+        w.innerHTML = `
+          <div class="bar"><span></span><button class="x" aria-label="닫기"><svg viewBox="0 0 10 10"><path d="M1 1l8 8M9 1L1 9"/></svg></button></div>
+          <div class="body"><img class="warnico" src="images/icon-warn.webp" alt=""><svg class="ico" viewBox="0 0 34 34"><circle cx="17" cy="17" r="14"/><path d="M12 12l10 10M22 12l-10 10" stroke-width="3"/></svg><div class="txt"></div></div>
+          <div class="row">${isHelp
+            ? (m.btns || ["Yes"]).map((t, i) => `<button${i ? "" : ' class="def"'}><span>${t}</span></button>`).join("")
+            : `<button class="def"><span>Ignore</span></button><button><span>Cancel</span></button><button><span>Help</span></button>`}</div>`;
+        w.querySelector(".bar span").textContent = m.title;
+        w.querySelector(".txt").textContent = m.text;
+        const close = () => { w.classList.add("bye"); setTimeout(() => w.remove(), 250); };
+        w.querySelector(".x").onclick = close;
+        if (m.btns && !m.btns.length) w.querySelector(".row").remove();
+        const [bIgnore, bCancel, bHelp] = w.querySelectorAll(".row button");
+        let busy = false;
+        const refuse = () => {   // 안 먹혀요: 글자가 잠깐 바뀌었다 돌아와요 (창은 그대로)
+          if (busy) return; busy = true;
+          const txt = w.querySelector(".txt");
+          txt.classList.remove("typing");
+          const rf = Array.isArray(m.refuse) ? m.refuse[(w._rf = (w._rf ?? -1) + 1) % m.refuse.length] : (m.refuse || "취소할 수 없습니다.");
+          txt.classList.add("zap"); txt.textContent = rf; w.classList.add("refuse");
+          setTimeout(() => { txt.classList.remove("zap"); void txt.offsetWidth; txt.classList.add("zap"); txt.textContent = m.text; w.classList.remove("refuse"); }, 1300);
+          setTimeout(() => { txt.classList.remove("zap"); busy = false; }, 1700);
+        };
+        if (bIgnore) bIgnore.onclick = close;   // Help 뒤에 뜬 창에서는 Yes 하나뿐이에요
+        if (isHelp && bCancel) bCancel.onclick = () => {   // Don't come: 경고 없이, 대답이 새로 한 글자씩 찍혀요 (그대로 남아요)
+          if (busy) return;
+          if ((w._rf ?? -1) >= m.refuse.length - 1) {   // "이미 가고 있어." 다음엔 선택지가 사라지고 I'm here만 남아요
+            bCancel.classList.add("gone"); setTimeout(() => bCancel.remove(), 450); return;
+          }
+          busy = true;
+          const txt = w.querySelector(".txt");
+          const rf = m.refuse[(w._rf = (w._rf ?? -1) + 1)];
+          txt.classList.add("typing"); txt.textContent = "";
+          const chars = [...rf]; let n = 0;
+          const tick = () => { txt.textContent = chars.slice(0, ++n).join(""); if (n < chars.length) setTimeout(tick, 110 + Math.random() * 90); else busy = false; };
+          setTimeout(tick, 260);
+        };
+        if (m.btns && m.btns[0] === "I'm here") bIgnore.onclick = () => {   // I'm here: 모든 창이 하나씩 꺼지듯 사라져요
+          close();   // 이 창이 먼저 닫히고, 잠깐 정적
+          setTimeout(() => {   // 남은 창들이 한꺼번에 지지직하다가 옛날 모니터 꺼지듯 가로줄로 접혀 사라져요
+            box.querySelectorAll(".msg:not(.bye)").forEach(o => {
+              setTimeout(() => { o.classList.add("out"); setTimeout(() => o.remove(), 700); }, Math.random() * 180);
+            });
+            if (!window.__meet) setTimeout(() => {
+              if (window.__meet) return;
+              document.documentElement.classList.add("dark");     // 암전
+              window.__meet = performance.now() + 1200;           // 어두워진 뒤 두 빛이 가까워지기 시작 (3.5초)
+            }, 500);
+          }, 650);
+        };
+        if (group) bIgnore.onclick = () => {   // 두 창 모두 Yes를 누르면 답장이 하나 더 떠요
+          close();
+          if (++group.yes === HELP_MESSAGES.length) {
+            const r = w.getBoundingClientRect(), W = MSG_W(), H = 120, pad = 12;
+            const x = Math.min(Math.max(r.left + 10, pad), innerWidth - W - pad);
+            const y = Math.min(Math.max(r.top + 8, pad), innerHeight - H - pad);
+            setTimeout(() => make(REPLY_MESSAGES[0], [x, y, 0], true, () => {
+              const x2 = Math.min(x + 30, innerWidth - W - pad), y2 = Math.min(y + 28, innerHeight - H - pad);
+              make(REPLY_MESSAGES[1], [x2, y2, 0], true);
+            }), 500);
+          }
+        };
+        if (isHelp) { w.querySelector(".x").onclick = close; }
+        if (isHelp) {   // 누군가 말을 거는 창: 글자가 한 글자씩 찍혀요
+          const txt = w.querySelector(".txt");
+          txt.textContent = ""; txt.classList.add("typing"); w.classList.add("helpmsg");
+          w.addEventListener("pointerdown", () => { w.style.zIndex = ++top; focusMsg(w); });
+          box.appendChild(w);
+          setTimeout(() => {
+            w.classList.add("show"); focusMsg(w);
+            const chars = [...m.text]; let n = 0;
+            const tick = () => { txt.textContent = chars.slice(0, ++n).join(""); if (n < chars.length) setTimeout(tick, 110 + Math.random() * 90); else if (onDone) setTimeout(onDone, 450); };
+            setTimeout(tick, 380);
+          }, sp[2]);
+          return;
+        }
+        bCancel.onclick = refuse;   // 취소는 안 돼요
+        bHelp.onclick = () => {   // 닫히면서 그 근처에 다른 메시지가 떠요
+          close();
+          // 남아 있는 문자 창들이 살짝 떨려요
+          const root = document.documentElement;
+          root.classList.remove("icezap"); void root.offsetWidth; root.classList.add("icezap");
+          setTimeout(() => root.classList.remove("icezap"), 800);
+          const W = MSG_W(), H = 120, pad = 12;
+          const r = w.getBoundingClientRect();
+          // 앞 창의 글자가 다 찍히면 다음 창이 조금 비껴서 떠요
+          const group = { yes: 0 };
+          const next = k => {
+            if (k >= HELP_MESSAGES.length) return;
+            const x = Math.min(Math.max(r.left + 18 + k * 34 + (Math.random() - .5) * 30, pad), innerWidth - W - pad);
+            const y = Math.min(Math.max(r.top + 14 + k * 30 + (Math.random() - .5) * 20, pad), innerHeight - H - pad);
+            if (k > 0) {   // "정말 너야?"가 뜰 때 남은 에러 창들이 한 번 더 떨려요
+              const root = document.documentElement;
+              root.classList.remove("icezap"); void root.offsetWidth; root.classList.add("icezap");
+              setTimeout(() => root.classList.remove("icezap"), 800);
+            }
+            make(HELP_MESSAGES[k], [x, y, k ? 0 : 220], true, () => next(k + 1), group);
+          };
+          next(0);
+        };
+        w.addEventListener("pointerdown", () => { w.style.zIndex = ++top; focusMsg(w); });   // 누른 창이 맨 앞으로
+        box.appendChild(w);
+        setTimeout(() => { w.classList.add("show"); focusMsg(w); }, sp[2]);   // 처음 뜰 때만 치지직
+      }
+      MESSAGES.forEach((m, i) => {
+        let sp;
+        if (RANDOM) {   // 화면 아무 데나: 매번 새로고침할 때마다 자리가 바뀌어요
+          const W = MSG_W(), H = 120, pad = 12;
+          // 화면 곳곳에 고르게 흩어지게: 후보 자리 몇 개 중 이미 뜬 창들과 가장 먼 곳을 골라요 (살짝 겹치는 건 괜찮게)
+          const placed = window.__placed || (window.__placed = []);
+          let x, y, best = -1;
+          for (let k = 0; k < 5; k++) {
+            const cx = pad + Math.random() * (innerWidth - W - pad * 2), cy = pad + Math.random() * (innerHeight - H - pad * 2);
+            const d = placed.length ? Math.min(...placed.map(q => Math.hypot((q[0] - cx) / W, (q[1] - cy) / H))) : 1;
+            if (d > best) { best = d; x = cx; y = cy; }
+          }
+          placed.push([x, y]);
+          x = Math.min(Math.max(x, pad), innerWidth - W - pad);
+          y = Math.min(Math.max(y, pad), innerHeight - H - pad);
+          // 뜨는 간격은 일정하게 (자리만 들쭉날쭉)
+          t += 320;
+          sp = [x, y, t];
+        } else {
+          const o = SPOTS[i % SPOTS.length];
+          sp = [innerWidth - MSG_W() - o[0], innerHeight - 120 - o[1], o[2]];
+        }
+        make(m, sp);
+      });
+    })();
+
+    // 창 옮기기: 제목줄을 꾹 누른 채 끌면 창이 따라와요 (문자 창, 메뉴 창 모두)
+    addEventListener("pointerdown", e => {
+      const bar = e.target.closest(".msg .bar");   // 문자 창만 (메뉴 창은 고정)
+      if (!bar || e.target.closest("button") || e.button > 0) return;
+      const win = bar.closest(".msg, .win");
+      const isMsg = win.classList.contains("msg");
+      const sx = e.clientX, sy = e.clientY;
+      const r0 = win.getBoundingClientRect();
+      const [tx, ty] = (win.style.translate || "0px 0px").split(" ").map(v => parseFloat(v) || 0);
+      const left0 = parseFloat(win.style.left) || 0, top0 = parseFloat(win.style.top) || 0;
+      win.classList.add("dragging");
+      bar.setPointerCapture(e.pointerId);
+      const move = ev => {
+        let dx = ev.clientX - sx, dy = ev.clientY - sy;
+        // 화면 밖으로 완전히 나가지 않게
+        dx = Math.max(-r0.left - r0.width + 60, Math.min(dx, innerWidth - r0.left - 60));
+        dy = Math.max(-r0.top, Math.min(dy, innerHeight - r0.top - 30));
+        if (isMsg) { win.style.left = left0 + dx + "px"; win.style.top = top0 + dy + "px"; }
+        else win.style.translate = `${tx + dx}px ${ty + dy}px`;
+      };
+      const up = () => { win.classList.remove("dragging"); bar.removeEventListener("pointermove", move); bar.removeEventListener("pointerup", up); bar.removeEventListener("pointercancel", up); };
+      bar.addEventListener("pointermove", move); bar.addEventListener("pointerup", up); bar.addEventListener("pointercancel", up);
+      e.preventDefault();
+    });
+
+    // 사진 보호: 오른쪽 클릭 메뉴와 끌어서 저장을 막아요
+    addEventListener("contextmenu", e => e.preventDefault());
+    addEventListener("dragstart", e => { if (e.target.closest("img, canvas, .hero")) e.preventDefault(); });
+    addEventListener("keydown", e => {
+      if ((e.ctrlKey || e.metaKey) && ["s", "u"].includes(e.key.toLowerCase())) e.preventDefault();
+    });
+    // 누르면 푸른빛 커서로 바뀌고, 손을 떼면 금방 돌아와요
+    let pressTimer;
+    addEventListener("pointerdown", () => { clearTimeout(pressTimer); cur.classList.add("press"); });
+    addEventListener("pointerup", () => {
+      clearTimeout(pressTimer);
+      pressTimer = setTimeout(() => cur.classList.remove("press"), 160);
+    });
+  </script>
+
+</body>
+</html>

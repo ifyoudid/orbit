@@ -1,0 +1,2 @@
+neodgm.woff2 = Neo둥근모 (NeoDunggeunmo) by Eunbin Jeong, SIL Open Font License 1.1 (see OFL.txt).
+w95fa*.woff2 / W95FA*.otf = W95FA by Arne Ekberg, SIL Open Font License 1.1 (see OFL.txt, readme.txt).
