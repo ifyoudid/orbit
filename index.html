@@ -786,6 +786,243 @@
       #term.at-home .paint { display: flex !important; left: 4%; right: 4%; width: auto; top: calc(34px + 150px); bottom: calc(32px + 4%); }
       #term .docwin { width: 92%; inset: calc(34px + 3%) 0 calc(32px + 3%); }
     }
+    /* ===== 메뉴 창 새 분위기: 얇은 은색 크롬 테두리 + 어두운 반투명 유리 + 아이스 블루 (레트로 30 · 우주 50 · 금속 20) ===== */
+    #term .win, #term .paint, .msg {
+      border: 1px solid transparent !important;
+      border-image: linear-gradient(135deg, #f3f7fd 0%, #8a97ab 22%, #e4ebf5 42%, #56627a 62%, #c9d3e2 82%, #7d899e 100%) 1 !important;
+    }
+    #term .win {
+      box-shadow: 0 0 0 1px rgba(0, 0, 0, .45), 0 24px 70px rgba(0, 0, 0, .55), 0 0 40px rgba(130, 175, 235, .10) !important;
+    }
+    /* 제목줄: 어두운 금속 */
+    #term .tbar, #term .pbar, .msg .bar {
+      background: linear-gradient(180deg, rgba(58, 68, 88, .92), rgba(20, 26, 40, .92)) !important;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), inset 0 -1px 0 rgba(190, 205, 225, .28);
+    }
+    #term .tbar { height: 24px; }
+    #term .screen { top: 24px; }
+    /* 버튼: 얇은 은색 테두리 (닫기·최소화·최대화·뒤로·앞으로·처음으로) */
+    #term .btn, .msg .bar .x, #term .nav button, #term .pbar .px {
+      background: linear-gradient(180deg, rgba(255, 255, 255, .14), rgba(255, 255, 255, .02)) !important;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 0 0 1px rgba(196, 208, 226, .5) !important;
+      border: 0 !important;
+    }
+    #term .btn { width: 17px; height: 15px; margin-left: 3px; }
+    #term .btn:hover, .msg .bar .x:hover, #term .nav button:hover:not(:disabled) {
+      background: linear-gradient(180deg, rgba(255, 255, 255, .26), rgba(170, 205, 245, .10)) !important;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4), 0 0 0 1px rgba(230, 238, 250, .8), 0 0 8px rgba(160, 200, 250, .35) !important;
+    }
+    #term .btn:active, .msg .bar .x:active, #term .nav button:active:not(:disabled) {
+      background: rgba(0, 0, 0, .25) !important; box-shadow: inset 0 1px 2px rgba(0, 0, 0, .6), 0 0 0 1px rgba(196, 208, 226, .5) !important;
+    }
+    #term .btn svg, #term .nav svg, .msg .bar .x svg { stroke: #e9eff8; stroke-width: 1.2; }
+    /* 화면: 격자무늬 대신 어두운 반투명 유리 + 아주 옅은 성운과 별 몇 개 */
+    #term .screen {
+      background:
+        radial-gradient(1px 1px at 12% 18%, rgba(230, 240, 255, .7), transparent),
+        radial-gradient(1px 1px at 37% 72%, rgba(230, 240, 255, .5), transparent),
+        radial-gradient(1.5px 1.5px at 63% 9%, rgba(230, 240, 255, .6), transparent),
+        radial-gradient(1px 1px at 88% 41%, rgba(230, 240, 255, .5), transparent),
+        radial-gradient(1px 1px at 22% 91%, rgba(230, 240, 255, .4), transparent),
+        radial-gradient(1px 1px at 74% 83%, rgba(230, 240, 255, .5), transparent),
+        radial-gradient(ellipse 60% 50% at 20% 0%, rgba(140, 180, 240, .12), transparent 70%),
+        radial-gradient(ellipse 60% 55% at 85% 100%, rgba(150, 130, 220, .10), transparent 70%),
+        linear-gradient(180deg, rgba(14, 20, 36, .2), rgba(6, 10, 22, .3)) !important;   /* 메뉴 창 바탕을 한 단계 맑게 (그림판·글 창은 그대로 진하게) */
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06) !important;
+    }
+    #term .screen > .holo { display: none; }
+    #term .noise { opacity: .035; }
+    /* 주소창 줄 */
+    #term .nav { background: linear-gradient(180deg, rgba(255, 255, 255, .04), transparent) !important; border-bottom: 1px solid rgba(190, 205, 225, .18) !important; }
+    #term .addr {
+      background: rgba(4, 8, 18, .55) !important; color: #dfe8f5;
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, .55), 0 0 0 1px rgba(190, 205, 225, .28) !important;
+    }
+    #term .addr b { color: #9fbde6; }
+    /* 아이콘 위에 올리면: 점선 대신 얇은 은빛 테 */
+    #term .icon:hover, #term .icon:focus-visible, #term .icon:active {
+      outline: 1px solid rgba(210, 225, 245, .45) !important; outline-offset: -2px;
+      background: linear-gradient(180deg, rgba(160, 195, 240, .14), rgba(160, 195, 240, .04)) !important;
+    }
+    /* 그림판: 구조는 그대로, 캔버스는 어두운 아이스 블루 */
+    #term .paint { background: rgba(10, 16, 30, .72) !important; box-shadow: 0 12px 40px rgba(0, 0, 0, .45) !important; color: #dfe8f5 !important; }
+    #term .pmenu { border-bottom-color: rgba(190, 205, 225, .16) !important; }
+    #term .pmenu span::first-letter { text-decoration: none; }
+    #term .tool, #term .tool.on, #term .ppal b, #term .ppal i {
+      box-shadow: 0 0 0 1px rgba(190, 205, 225, .3) !important;
+    }
+    #term .tool { background: linear-gradient(180deg, rgba(255, 255, 255, .08), rgba(255, 255, 255, .01)) !important; }
+    #term .tool.on { background: rgba(150, 190, 240, .28) !important; box-shadow: 0 0 0 1px rgba(220, 232, 248, .7) !important; }
+    #term .pcanvas {
+      background:
+        radial-gradient(ellipse 70% 60% at 50% 40%, rgba(110, 160, 220, .22), transparent 75%),
+        linear-gradient(160deg, #1a2f4d, #0c1830 60%, #142644) !important;
+      box-shadow: inset 0 0 0 1px rgba(190, 205, 225, .25), inset 0 2px 8px rgba(0, 0, 0, .5) !important;
+    }
+    #term .pstatus { box-shadow: 0 0 0 1px rgba(190, 205, 225, .2) !important; color: #a9c0de; }
+    /* 아래 줄 */
+    #term .taskbar { background: linear-gradient(180deg, rgba(30, 38, 56, .55), rgba(8, 12, 24, .65)) !important; box-shadow: inset 0 1px 0 rgba(200, 214, 232, .3) !important; }
+    #term .tray, #term .start, #term .taskbar .task { box-shadow: 0 0 0 1px rgba(190, 205, 225, .25) !important; background: rgba(0, 0, 0, .2) !important; }
+    /* 메뉴 안 글 창(프로필·게시글·보관함): 같은 유리 */
+    .msg {
+      background: linear-gradient(180deg, rgba(16, 22, 38, .9), rgba(8, 12, 24, .93)) !important;
+      box-shadow: 0 16px 50px rgba(0, 0, 0, .5) !important;
+    }
+    .msg .body::before { display: none; }
+    .msg .txt { text-shadow: none; }
+    #term .docwin .dtext, #term .lockbox input, #term .bn-code textarea {
+      background: rgba(4, 8, 18, .5) !important; box-shadow: inset 0 1px 3px rgba(0, 0, 0, .5), 0 0 0 1px rgba(190, 205, 225, .2) !important;
+    }
+    .msg .row button, #term .bn-copy {
+      background: linear-gradient(180deg, rgba(255, 255, 255, .12), rgba(255, 255, 255, .02)) !important;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 0 0 1px rgba(196, 208, 226, .45) !important;
+    }
+    #term .board .bitem:hover { outline: 1px solid rgba(210, 225, 245, .35); background: rgba(150, 190, 240, .12); }
+    #term .page h2::before { content: ""; }
+    #term .docwin .dtext::-webkit-scrollbar-track { background: rgba(4, 8, 18, .4) !important; }
+    #term .docwin .dtext::-webkit-scrollbar-thumb, #term .docwin .dtext::-webkit-scrollbar-button:single-button {
+      background-color: rgba(170, 185, 210, .35) !important; box-shadow: inset 0 0 0 1px rgba(220, 230, 245, .3) !important;
+    }
+    .msg { box-shadow: 0 16px 50px rgba(0, 0, 0, .5), 0 0 0 1px rgba(0, 0, 0, .4) !important; }
+    .msg .row button:hover { background: linear-gradient(180deg, rgba(255, 255, 255, .24), rgba(170, 205, 245, .08)) !important; color: #fff; }
+    .msg .row button:active { background: rgba(0, 0, 0, .25) !important; box-shadow: inset 0 1px 2px rgba(0, 0, 0, .6), 0 0 0 1px rgba(196, 208, 226, .5) !important; }
+    .msg .row button span { outline: 0 !important; }
+    .msg .ico { filter: drop-shadow(0 0 3px rgba(170, 210, 255, .35)); }
+    /* 휴지통 "삭제할 수 없습니다." 창: 첫 화면 에러창과 같은 크기·모양 (아이콘 + 글) */
+    #term .gbreply.err { width: min(240px, 80%); }
+    #term .gbreply.err .body { min-height: 34px; }
+    /* 메뉴 안 작은 알림창(휴지통 "삭제할 수 없습니다." 등): 반쪽씩 끊겨 뜨지 않고 한 번에 통째로 떠요, 흔들림도 창 전체가 */
+    #term .gbreply, #term .gbreply.denied, #term .gbreply.denied2 { animation: gbIn .12s ease-out both !important; }
+    #term .gbreply.out { animation: msgOut .65s steps(1) both !important; }
+    @keyframes gbIn { from { opacity: 0; } to { opacity: 1; } }
+    /* 깨진 글자가 지지직거리는 동안만 색이 살짝 갈라져요 */
+    #term .gbreply .txt.scramble { text-shadow: -1px 0 rgba(255, 80, 120, .7), 1px 0 rgba(80, 200, 255, .8); animation: scrJit .11s steps(1) infinite; }
+    @keyframes scrJit { 0% { translate: 0 0; } 33% { translate: -1px 0; } 66% { translate: 1px 0; } }
+    /* 메뉴 창: 늘 지지직거리던 노이즈·가로줄·빛줄기 없앰 (휴지통 깨진 글자는 그대로) */
+    #term .noise { display: none !important; }
+    #term .screen::before, #term .screen::after { content: none !important; animation: none !important; }
+    #term .screen, #term.open .screen { animation: none !important; }
+    #term .msg.show .body, #term .msg.show .row { animation: none !important; }
+    #term .msg .body::after { content: none !important; }
+    /* 메뉴 뒤 배경(우주·얼음)이 많이 비치게: 뒤 막을 옅게, 흐림도 약하게 */
+    #term { background: rgba(2, 5, 12, .22) !important; -webkit-backdrop-filter: blur(3px) brightness(.95) !important; backdrop-filter: blur(3px) brightness(.95) !important; }
+    #term .bn-friend { display: block; line-height: 0; }
+    #term .bn-friend img { display: block; max-width: 200px; max-height: 40px; }
+    #term .bn-friend:hover img { filter: drop-shadow(0 0 4px rgba(170, 210, 255, .6)); }
+    /* ===== 창 색감을 배너처럼: 파란빛 빼고 검정·은회색·흰빛 (첫 화면 얼음·우주 그림은 그대로) ===== */
+    .msg, #term .paint { color: #e2e3ea !important; }
+    #term .view, #term .docwin .dtext, #term .addr { color: #e2e3ea !important; }
+    #term .tbar, #term .pbar, .msg .bar {
+      background: linear-gradient(180deg, rgba(46, 47, 54, .94), rgba(14, 14, 18, .94)) !important;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), inset 0 -1px 0 rgba(210, 212, 222, .25) !important;
+    }
+    .msg { background: linear-gradient(180deg, rgba(18, 18, 24, .92), rgba(8, 8, 12, .94)) !important; }
+    .msg .txt { text-shadow: 0 0 6px rgba(220, 224, 240, .25) !important; }
+    #term .screen {
+      background:
+        radial-gradient(1px 1px at 12% 18%, rgba(240, 242, 250, .7), transparent),
+        radial-gradient(1px 1px at 37% 72%, rgba(240, 242, 250, .5), transparent),
+        radial-gradient(1.5px 1.5px at 63% 9%, rgba(240, 242, 250, .6), transparent),
+        radial-gradient(1px 1px at 88% 41%, rgba(240, 242, 250, .5), transparent),
+        radial-gradient(1px 1px at 22% 91%, rgba(240, 242, 250, .4), transparent),
+        radial-gradient(1px 1px at 74% 83%, rgba(240, 242, 250, .5), transparent),
+        linear-gradient(180deg, rgba(12, 12, 18, .24), rgba(4, 4, 8, .34)) !important;
+    }
+    #term .paint { background: rgba(10, 10, 14, .78) !important; }
+    #term .pcanvas {
+      background: radial-gradient(ellipse 70% 60% at 50% 40%, rgba(190, 195, 215, .12), transparent 75%), linear-gradient(160deg, #1b1c24, #0b0b10 60%, #16171f) !important;
+    }
+    #term .ppal, #term .icon img { filter: saturate(.25) brightness(1.08); }
+    #term .icon:hover img.pxi { filter: saturate(.25) brightness(1.2) drop-shadow(0 0 4px rgba(230, 232, 245, .55)) !important; }
+    #term .addr b, #term .bn-sec, #term .board .bd, #term .pstatus { color: #a9abb8 !important; }
+    #term .icon:hover, #term .icon:focus-visible, #term .icon:active { background: linear-gradient(180deg, rgba(220, 222, 235, .12), rgba(220, 222, 235, .03)) !important; }
+    #term .taskbar { background: linear-gradient(180deg, rgba(36, 36, 44, .55), rgba(6, 6, 10, .65)) !important; }
+    /* 배너처럼 깨진 데이터 조각: 창 오른쪽 위에 하얀 픽셀 블록 몇 개 (움직이지 않음) */
+    #term .win::before {
+      content: ""; position: absolute; z-index: 3; pointer-events: none; top: 30px; right: 10px; width: 6px; height: 4px;
+      background: rgba(235, 237, 245, .55);
+      box-shadow: -14px 0 0 rgba(235, 237, 245, .25), -20px 6px 0 rgba(235, 237, 245, .4), -6px 10px 0 rgba(235, 237, 245, .18),
+                  -32px 2px 0 rgba(235, 237, 245, .15), 0 16px 0 rgba(235, 237, 245, .3), -26px 14px 0 rgba(235, 237, 245, .12);
+      image-rendering: pixelated;
+    }
+    .msg::before {
+      content: ""; position: absolute; z-index: 3; pointer-events: none; bottom: 6px; right: 6px; width: 5px; height: 3px;
+      background: rgba(235, 237, 245, .4); box-shadow: -9px 0 0 rgba(235, 237, 245, .18), -4px -5px 0 rgba(235, 237, 245, .25);
+    }
+    #term .taskbar { border-top-color: rgba(200, 204, 218, .25) !important; }
+    /* 메뉴 안 글 창의 잔잔한 노이즈도 끔 */
+    #term .msg::after { content: none !important; animation: none !important; }
+    /* 배너처럼 살짝 남색·푸른 기운을 다시 (완전 회색 대신) */
+    .msg, #term .paint, #term .view, #term .docwin .dtext, #term .addr { color: #dde2f4 !important; }
+    #term .tbar, #term .pbar, .msg .bar { background: linear-gradient(180deg, rgba(44, 48, 72, .94), rgba(12, 13, 28, .94)) !important; }
+    .msg { background: linear-gradient(180deg, rgba(16, 18, 36, .92), rgba(7, 8, 20, .94)) !important; }
+    #term .screen {
+      background:
+        radial-gradient(1px 1px at 12% 18%, rgba(225, 230, 255, .7), transparent),
+        radial-gradient(1px 1px at 37% 72%, rgba(225, 230, 255, .5), transparent),
+        radial-gradient(1.5px 1.5px at 63% 9%, rgba(225, 230, 255, .6), transparent),
+        radial-gradient(1px 1px at 88% 41%, rgba(225, 230, 255, .5), transparent),
+        radial-gradient(1px 1px at 22% 91%, rgba(225, 230, 255, .4), transparent),
+        radial-gradient(1px 1px at 74% 83%, rgba(225, 230, 255, .5), transparent),
+        radial-gradient(ellipse 60% 55% at 85% 100%, rgba(120, 130, 220, .10), transparent 70%),
+        linear-gradient(180deg, rgba(10, 12, 32, .28), rgba(4, 5, 18, .38)) !important;
+    }
+    #term .paint { background: rgba(9, 10, 24, .8) !important; }
+    #term .pcanvas { background: radial-gradient(ellipse 70% 60% at 50% 40%, rgba(150, 160, 235, .16), transparent 75%), linear-gradient(160deg, #1a1d38, #0a0b1c 60%, #141733) !important; }
+    #term .ppal, #term .icon img { filter: saturate(.6) brightness(1.06); }
+    #term .icon:hover img.pxi { filter: saturate(.6) brightness(1.18) drop-shadow(0 0 4px rgba(200, 210, 255, .55)) !important; }
+    #term .addr b, #term .bn-sec, #term .board .bd, #term .pstatus { color: #a6acd4 !important; }
+    #term .taskbar { background: linear-gradient(180deg, rgba(34, 37, 60, .55), rgba(6, 7, 20, .65)) !important; }
+    /* 데이터 조각: 배너처럼 하얀 직사각형 블록. 화면 위에 보이게 맨 앞에 (가만히 있어요) */
+    #term .win::before { content: none !important; }
+    #term .win::after {
+      content: ""; position: absolute; z-index: 6; pointer-events: none; top: 62px; right: 14px; width: 22px; height: 7px;
+      background: rgba(225, 230, 250, .7);
+      box-shadow: -30px 0 0 -1px rgba(225, 230, 250, .28), -12px 9px 0 rgba(225, 230, 250, .45), 4px 18px 0 -1px rgba(225, 230, 250, .3),
+                  -40px 14px 0 -2px rgba(225, 230, 250, .2), -4px 30px 0 -2px rgba(225, 230, 250, .22);
+    }
+    .msg::before {
+      content: ""; position: absolute; z-index: 5; pointer-events: none; top: 28px; right: 8px; width: 12px; height: 5px;
+      background: rgba(225, 230, 250, .55); box-shadow: -17px 0 0 -1px rgba(225, 230, 250, .25), -6px 7px 0 -1px rgba(225, 230, 250, .35);
+    }
+    /* 데이터 조각 없앰 */
+    #term .win::before, #term .win::after, .msg::before { content: none !important; }
+    /* 기본 버튼(Ignore·OK)도 다른 버튼과 똑같이: 진한 바깥 테두리 없앰 */
+    .msg .row button.def { outline: 0 !important; }
+    /* 버튼 없는 창("어디야.")도 다른 창과 같은 높이 */
+    .msg .row.empty { height: 38px; box-sizing: border-box; }
+    @media (max-width: 600px) { .msg .row.empty { height: 33px; } }
+    /* ===== 메시지: 휴대폰 문자처럼 각진 픽셀 말풍선 ===== */
+    #term .msgpg .dlist { gap: 14px; }
+    #term .msgpg .ditem { padding: 0; background: none !important; box-shadow: none !important; animation: bubIn .35s ease-out both !important; max-width: min(78%, 520px); }
+    #term .msgpg .gtop { justify-content: flex-start; align-items: baseline; gap: 8px; margin: 0 0 5px 2px; }
+    #term .msgpg .gtop b { font-size: 12px; color: #c9cfea; }
+    #term .msgpg .gtop span { font-size: 10px; color: #8d94b8; }
+    #term .msgpg .gtext {
+      position: relative; display: inline-block; padding: 8px 11px; margin-left: 6px;
+      background: rgba(205, 212, 245, .1); border: 1px solid rgba(215, 222, 250, .38);
+      color: #e6e9f7; line-height: 1.6;
+    }
+    /* 꼬리: 왼쪽 아래 계단 모양 픽셀 */
+    #term .msgpg .gtext::before {
+      content: ""; position: absolute; left: -7px; bottom: -1px; width: 6px; height: 6px;
+      background: linear-gradient(rgba(215, 222, 250, .38), rgba(215, 222, 250, .38)) 0 100% / 2px 2px no-repeat,
+                  linear-gradient(rgba(215, 222, 250, .38), rgba(215, 222, 250, .38)) 2px 100% / 4px 2px no-repeat,
+                  linear-gradient(rgba(215, 222, 250, .38), rgba(215, 222, 250, .38)) 4px 2px / 2px 4px no-repeat;
+    }
+    #term .msgpg .ditem.rare .gtext { background: rgba(170, 185, 250, .18); border-color: rgba(225, 232, 255, .75); box-shadow: 0 0 12px rgba(170, 190, 255, .35); }
+    @keyframes bubIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    /* ===== 휴지통: 윈도우 휴지통 같은 파일 목록 ===== */
+    #term .trashpg .dlist { gap: 0; max-width: 640px; }
+    #term .trashpg .tr-head, #term .trashpg .tr-row { display: grid; grid-template-columns: 1fr 9.5em; gap: 12px; align-items: center; padding: 4px 8px; }
+    #term .trashpg .tr-head { font: 11px/1.4 "W95FA", monospace; color: #a6acd4; border-bottom: 1px solid rgba(210, 215, 240, .25); margin-bottom: 4px; }
+    #term .trashpg .tr-row { border: 0; background: none !important; box-shadow: none !important; animation: none !important; text-align: left; color: #dde2f4; font: 13px/1.3 "NeoDGM", monospace; width: 100%; }
+    #term .trashpg .tr-row:hover, #term .trashpg .tr-row:focus-visible { background: rgba(200, 208, 245, .12) !important; outline: 1px dotted rgba(220, 228, 250, .6); outline-offset: -2px; }
+    #term .trashpg .tr-name { display: flex; align-items: center; gap: 7px; min-width: 0; }
+    #term .trashpg .tr-name i { font-style: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #term .trashpg .tr-name svg { flex: none; width: 12px; height: 14px; fill: rgba(220, 226, 248, .12); stroke: #c9cfea; stroke-width: 1; shape-rendering: crispEdges; }
+    #term .trashpg .tr-when { font: 11px/1.3 "W95FA", monospace; color: #8d94b8; white-space: nowrap; }
+    @media (max-width: 600px) { #term .trashpg .tr-head, #term .trashpg .tr-row { grid-template-columns: 1fr 7.5em; } }
 </style>
 </head>
 <body>
@@ -844,7 +1081,7 @@
             <div class="pcanvas"><img src="paint-art.webp" alt="" onerror="this.remove()"></div>
           </div>
           <div class="ppal"><b></b><i style="background:#08101f"></i><i style="background:#1e3456"></i><i style="background:#486a9c"></i><i style="background:#82aae1"></i><i style="background:#c3dcf8"></i><i style="background:#f0f8ff"></i><i style="background:#2a2f45"></i><i style="background:#5b6584"></i><i style="background:#9aa3c0"></i><i style="background:#d6dcec"></i><i style="background:#3d5f8f"></i><i style="background:#6f97cc"></i><i style="background:#a9c8ee"></i><i style="background:#e2eefb"></i></div>
-          <div class="pstatus">my, your galaxy</div>
+          <div class="pstatus">my SOLAR, your GALAXY</div>
         </div>
         <div class="view"></div>
         <div class="taskbar">
@@ -1269,17 +1506,39 @@
       care: "list\n\n@CherryMango 신드롬, 해일\n@DOGPIG 오닉스\n@Newcntry 비나\n@kit 임찬희\n@toyoman 이브\n@Babumerong 빈센트 그레이브스, 에이펙스\n@sensflora 서단결\n@MeomMeo 하카미아"
     };
     // 배너 교환 창: 우리 배너 + 퍼가는 코드 + 교환한 배너 자리
-    const BANNER_CODE = '<a href="https://xn--og5bn8ao0p.net" target="_blank"><img src="https://xn--og5bn8ao0p.net/banner.png" alt="Perihelion.our_orbit"></a>';
+    const BANNER_CODE = '<a href="https://xn--og5bn8ao0p.net" target="_blank"><img src="https://xn--og5bn8ao0p.net/banner.png" width="200" height="40" alt="Perihelion.our_orbit"></a>';
+    // 친구 배너: 관리자 페이지 "배너" 메뉴에 올린 것 (제목 = 이름, 내용 = 사이트 주소, 그림 = 배너)
+    async function loadFriendBanners(box) {
+      const sb = await getSb(); if (!sb || !box) return;
+      const { data, error } = await sb.from("posts").select("title, body, image_path").eq("category", "배너").eq("is_private", false).order("created_at", { ascending: true });
+      if (error || !data || !data.length) return;
+      box.innerHTML = "";
+      for (const p of data) {
+        const url = ((p.body || "").match(/https?:\/\/\S+/) || [])[0];
+        let src = "";
+        if (p.image_path) { const r = await sb.storage.from("backup").createSignedUrl(p.image_path, 3600); src = r.data?.signedUrl || ""; }
+        const el = document.createElement(url ? "a" : "span");
+        el.className = "bn-friend"; el.title = p.title || "";
+        if (url) { el.href = url; el.target = "_blank"; el.rel = "noopener noreferrer"; }
+        if (src) { const img = document.createElement("img"); img.src = src; img.alt = p.title || "banner"; img.draggable = false; el.appendChild(img); }
+        else el.textContent = p.title || "banner";
+        box.appendChild(el);
+      }
+    }
     function bannerHTML(t) {
       t.innerHTML = `<div class="bn-sec">our banner</div>
-        <div class="bn-ours"><img src="banner.png" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'banner'}))"></div>
+        <div class="bn-ours"><img src="banner.png" width="200" height="40" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'banner'}))"></div>
         <div class="bn-sec">code</div>
         <div class="bn-code"><textarea readonly spellcheck="false"></textarea><button class="bn-copy"><span>Copy</span></button></div>
         <div class="bn-sec">friends</div>
         <div class="bn-friends"><span>No banners yet.</span></div>`;
       const ta = t.querySelector("textarea"); ta.value = BANNER_CODE;
       const cp = t.querySelector(".bn-copy");
-      cp.onclick = () => { navigator.clipboard?.writeText(BANNER_CODE).then(() => { cp.firstChild.textContent = "Copied"; setTimeout(() => cp.firstChild.textContent = "Copy", 1200); }); };
+      const done = () => { cp.firstChild.textContent = "Copied"; setTimeout(() => cp.firstChild.textContent = "Copy", 1200); };
+      // 복사: 안 되는 브라우저(https 아님 등)에서도 글을 선택해서 복사
+      const fallback = () => { ta.focus(); ta.select(); try { if (document.execCommand("copy")) done(); } catch (e) {} };
+      loadFriendBanners(t.querySelector(".bn-friends"));
+      cp.onclick = () => { if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(BANNER_CODE).then(done, fallback); else fallback(); };
     }
     function openDoc(k) {
       term.querySelectorAll(".docwin").forEach(w => w.remove());
@@ -1413,7 +1672,7 @@
     // 휴지통 페이지: Receive를 누를 때마다 문자가 한 통씩 와서 위에 쌓여요
     function renderDraw(id, pg) {
       const d = document.createElement("div");
-      d.className = "page drawpg";
+      d.className = "page drawpg msgpg";
       d.innerHTML = `<h2></h2>
         <div class="drow"><button class="gok dbtn"><span>Receive</span></button><span class="dcount">0 messages</span></div>
         <div class="dlist"><p class="bempty">No new messages.</p></div>`;
@@ -1428,7 +1687,7 @@
         const [who, m, rare] = drawMsg();
         const it = document.createElement("div"); it.className = "ditem" + (rare ? " rare" : "");
         const top = document.createElement("div"); top.className = "gtop";
-        const w = document.createElement("b"); w.textContent = "FROM: " + who;
+        const w = document.createElement("b"); w.textContent = who;
         const t = document.createElement("span"); t.textContent = new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
         top.append(w, t);
         const txt = document.createElement("div"); txt.className = "gtext typing";
@@ -1447,7 +1706,8 @@
     function popMsg(who, m, rare) {
       term.querySelectorAll(".gbreply").forEach(w => w.remove());
       const d = document.createElement("div");
-      d.className = "msg show gbreply" + (rare ? " rare" : "");
+      const isErr = who === "Error";
+      d.className = "msg show gbreply" + (rare ? " rare" : "") + (isErr ? " err" : "");
       d.innerHTML = `<div class="bar"><span></span><button class="x" aria-label="닫기"><svg viewBox="0 0 10 10"><path d="M1 1l8 8M9 1l-8 8"/></svg></button></div>
         <div class="body"><div class="txt typing"></div></div>
         <div class="row"><button class="def"><span>OK</span></button></div>`;
@@ -1456,7 +1716,19 @@
       const txt = d.querySelector(".txt");
       let i = 0;
       const tick = () => { if (!d.isConnected) return; txt.textContent = m.slice(0, ++i); if (i < m.length) setTimeout(tick, 45); else txt.classList.remove("typing"); };
-      setTimeout(tick, 300);
+      if (isErr) {
+        // 에러: 창은 그대로, 글자만 깨진 문자로 지지직거리다 제자리로 맞춰져요
+        txt.classList.remove("typing"); txt.classList.add("scramble");
+        const junk = "▒▓█░#%&@$?!/\\<>=+*";
+        const t0 = performance.now(), dur = 900;
+        const step = () => {
+          if (!d.isConnected) return;
+          const p = Math.min(1, (performance.now() - t0) / dur);
+          txt.textContent = [...m].map(c => c === " " || Math.random() < p * p ? c : junk[Math.floor(Math.random() * junk.length)]).join("");
+          if (p < 1) setTimeout(step, 55); else { txt.textContent = m; txt.classList.remove("scramble"); }
+        };
+        step();
+      } else setTimeout(tick, 300);
       const shut = () => { d.classList.add("out"); setTimeout(() => d.remove(), 650); };
       d.querySelector(".x").onclick = shut; d.querySelector(".def").onclick = shut;
     }
@@ -1507,6 +1779,21 @@
     }
 
     // 휴지통: 방문자가 Ignore로 무시한 문자 + 14년 동안 무시된 문자
+    function openTrashDoc(name, from, when, text) {
+      term.querySelectorAll(".docwin").forEach(w => w.remove());
+      const d = document.createElement("div");
+      d.className = "msg show docwin postwin";
+      d.innerHTML = `<div class="bar"><span></span><button class="x" aria-label="닫기"><svg viewBox="0 0 10 10"><path d="M1 1l8 8M9 1l-8 8"/></svg></button></div>
+        <div class="pmenu"><span>File</span><span>Edit</span><span>Search</span><span>Help</span></div>
+        <div class="dtext"></div>`;
+      d.querySelector(".bar span").textContent = name + " - Notepad";
+      const t = d.querySelector(".dtext");
+      const h = document.createElement("b"); h.className = "dtitle"; h.textContent = from;
+      t.append(h, "\n" + when + "\n\n" + text);
+      term.querySelector(".screen").appendChild(d);
+      d.querySelector(".x").onclick = () => { d.classList.add("out"); setTimeout(() => d.remove(), 650); };
+    }
+    let trashHits = 0, trashLast = 0;
     function renderTrash(id, pg) {
       const d = document.createElement("div");
       d.className = "page drawpg trashpg";
@@ -1516,26 +1803,29 @@
       const list = d.querySelector(".dlist");
       // 비우기: 방문자가 무시한 문자는 지워지지만, 14년 치는 지워지지 않아요
       d.querySelector(".dbtn").onclick = () => {
-        window.__ignored = []; saveIgnored();
-        list.querySelectorAll(".ditem.mine").forEach(x => x.remove());
-        // 아주 가끔(2%) "정말?"이 뜨면서 더 세게 지지직, 화면 색이 반전돼요
-        const rare = Math.random() < 0.02;
+        // 아무것도 지워지지 않아요 (Ignore한 것도, 14년 치도)
+        // 3초 안에 이어서 5번 누르면 "정말?"이 뜨면서 화면 색이 반전돼요 (쉬었다 누르면 처음부터)
+        const now = Date.now();
+        trashHits = now - trashLast < 3000 ? trashHits + 1 : 1; trashLast = now;
+        const rare = trashHits >= 5; if (rare) trashHits = 0;
         popMsg("Error", rare ? "정말?" : "삭제할 수 없습니다.");
         const w = term.querySelector(".gbreply"); if (w) w.classList.add(rare ? "denied2" : "denied");
         if (rare) { document.documentElement.classList.remove("invert"); void document.documentElement.offsetWidth; document.documentElement.classList.add("invert"); setTimeout(() => document.documentElement.classList.remove("invert"), 900); }
       };
+      // 윈도우 휴지통처럼 파일 목록: 이름 | 삭제한 날짜. 누르면 메모장으로 열려요
+      const head = document.createElement("div"); head.className = "tr-head";
+      head.innerHTML = "<span>Name</span><span>Deleted</span>"; list.appendChild(head);
       const add = (label, when, text) => {
-        const it = document.createElement("div"); it.className = "ditem";
-        const top = document.createElement("div"); top.className = "gtop";
-        const w = document.createElement("b"); w.textContent = label;
-        const t = document.createElement("span"); t.textContent = when;
-        top.append(w, t);
-        const m = document.createElement("div"); m.className = "gtext"; m.textContent = text;
-        it.append(top, m); list.appendChild(it);
+        const name = text.replace(/[.\s]+$/, "").replace(/[.\s]+/g, "_") + ".txt";
+        const it = document.createElement("button"); it.className = "ditem tr-row";
+        it.innerHTML = '<span class="tr-name"><svg viewBox="0 0 12 14"><path d="M1.5 .5h6l3 3v10h-9z M7.5 .5v3h3"/></svg><i></i></span><span class="tr-when"></span>';
+        it.querySelector("i").textContent = name; it.querySelector(".tr-when").textContent = when;
+        it.onclick = () => openTrashDoc(name, label, when, text);
+        list.appendChild(it);
       };
-      // 오래된 것부터 위에: 14 winters ago → 1 winter ago → 방문자가 무시한 문자(먼저 닫은 것부터)
-      for (let y = 14; y >= 1; y--) add("Error", y === 1 ? "1 winter ago" : y + " winters ago", "깨어났다. 살아있다.");
-      [...(window.__ignored || [])].reverse().forEach(e => { add("Error", (e.at.toDateString() === new Date().toDateString() ? "" : e.at.toLocaleDateString("en-US", { month: "short", day: "numeric" }) + " ") + e.at.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }), e.text); list.lastChild.classList.add("mine"); });
+      // 새것이 맨 위: 방문자가 Ignore한 문자(방금 것부터) → 1 winter ago → … → 14 winters ago
+      (window.__ignored || []).forEach(e => { add("Error", (e.at.toDateString() === new Date().toDateString() ? "" : e.at.toLocaleDateString("en-US", { month: "short", day: "numeric" }) + " ") + e.at.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }), e.text); list.lastChild.classList.add("mine"); });
+      for (let y = 1; y <= 14; y++) add("Error", y === 1 ? "1 winter ago" : y + " winters ago", "깨어났다. 살아있다.");
     }
     const LOCKED = ["photos", "writing"];   // 비밀번호가 있어야 열리는 메뉴
     function askVault(target) {
@@ -1629,7 +1919,7 @@
         const close = () => { w.classList.add("bye"); setTimeout(() => w.remove(), 250); };
         // X로 닫아도 무시한 것으로 쳐서 휴지통으로 가요
         w.querySelector(".x").onclick = () => { if (!isHelp) ignoreMsg(m.text); close(); };
-        if (m.btns && !m.btns.length) w.querySelector(".row").remove();
+        if (m.btns && !m.btns.length) { const r = w.querySelector(".row"); r.innerHTML = ""; r.classList.add("empty"); }   // 버튼은 없이, 창 크기는 다른 창과 같게
         const [bIgnore, bCancel, bHelp] = w.querySelectorAll(".row button");
         let busy = false;
         const refuse = () => {   // 안 먹혀요: 글자가 잠깐 바뀌었다 돌아와요 (창은 그대로)

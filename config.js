@@ -4,5 +4,5 @@
 window.SITE_CONFIG = {
   SUPABASE_URL: "https://ceaicwdzeujhdcvioypd.supabase.co",
   SUPABASE_ANON_KEY: "sb_publishable_R7r4qSjfxsCpi9GN--SAdA_WDsihsOQ",
-  CATEGORIES: ["사진 백업", "글 백업"]
+  CATEGORIES: ["사진 백업", "글 백업", "배너"]
 };

@@ -114,6 +114,13 @@
 
     // 메뉴 목록 채우기
     cfg.CATEGORIES.forEach(c => $("category").add(new Option(c, c)));
+    // "배너" 메뉴: 제목 = 친구 이름, 내용 = 친구 사이트 주소, 그림 = 친구 배너
+    const hintCat = () => {
+      const bn = $("category").value === "배너";
+      $("title").placeholder = bn ? "친구 이름" : "";
+      $("body").placeholder = bn ? "친구 사이트 주소 (https://...)" : "";
+    };
+    $("category").addEventListener("change", hintCat); hintCat();
     ["전체", ...cfg.CATEGORIES].forEach(c => {
       const b = document.createElement("button");
       b.textContent = c; b.className = "quiet" + (c === filterCat ? " on" : "");
@@ -224,7 +231,7 @@
     function startEdit(p) {
       editing = p;
       $("formTitle").textContent = "기록 고치기";
-      $("category").value = p.category;
+      $("category").value = p.category; hintCat();
       $("title").value = p.title;
       $("body").value = p.body;
       $("isPrivate").checked = p.is_private;
